@@ -1,0 +1,5 @@
+﻿APRES restauration
+payment/1 -> 200
+payment/2 -> 200
+payment/999 -> 503
+health -> 200

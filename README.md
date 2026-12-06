@@ -1,0 +1,5 @@
+# AfriOps AI — local teaching lab
+Synthetic data only. No financial transaction is executed. Do not expose ports publicly. Demo credentials are local only.
+From this folder: `docker compose up -d --build`, `docker compose ps`. Open http://localhost:8000/docs and POST /payment/1. Prometheus http://localhost:9090; Grafana http://localhost:3000 (default admin/admin, change locally). Add Prometheus datasource URL http://prometheus:9090.
+Run traffic in another terminal: `python traffic.py` (Windows: `py traffic.py`). Stop db: `docker compose stop db`; observe failures; restore `docker compose start db`. Run `docker compose logs payment wallet`. AI: `docker compose run --rm payment python aiops.py` (outputs in ephemeral container; use local Python if files needed). Stop with `docker compose down` (keeps data). Never use -v unless intentionally resetting data.
+This is a single-host simulation, not production HA. Nginx, Loki, MLflow, Kubernetes and true multisite failover are conceptual extensions, not bundled. Docker runtime testing required before class.

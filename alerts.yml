@@ -1,0 +1,8 @@
+groups:
+  - name: afriops
+    rules:
+      - alert: PaymentErrors
+        expr: increase(afriops_requests_total{status="error"}[1m]) > 0
+        for: 5s
+        labels: {severity: warning}
+        annotations: {summary: 'Payment dependency failures; inspect logs'}

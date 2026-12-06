@@ -1,0 +1,8 @@
+*.joblib
+telemetry.csv
+__pycache__/
+.venv/
+backup.sql
+
+*.tar
+~$*

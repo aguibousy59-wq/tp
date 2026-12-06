@@ -1,0 +1,59 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: lab
+      POSTGRES_PASSWORD: lab_only
+      POSTGRES_DB: afriops
+    volumes:
+    - dbdata:/var/lib/postgresql/data
+    - ./init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - pg_isready -U lab -d afriops
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    pull_policy: never
+  customer:
+    environment:
+      ROLE: customer
+    image: afriops-lab:1.0
+    pull_policy: never
+  wallet:
+    environment:
+      ROLE: wallet
+      DATABASE_URL: postgresql://lab:lab_only@db:5432/afriops
+    depends_on:
+      db:
+        condition: service_healthy
+    image: afriops-lab:1.0
+    pull_policy: never
+  payment:
+    environment:
+      ROLE: payment
+    depends_on:
+    - customer
+    - wallet
+    ports:
+    - 127.0.0.1:8000:8000
+    image: afriops-lab:1.0
+    pull_policy: never
+  prometheus:
+    image: prom/prometheus:v3.0.1
+    volumes:
+    - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    - ./alerts.yml:/etc/prometheus/alerts.yml:ro
+    ports:
+    - 127.0.0.1:9090:9090
+    pull_policy: never
+  grafana:
+    image: grafana/grafana:11.4.0
+    ports:
+    - 127.0.0.1:3000:3000
+    pull_policy: never
+    volumes:
+    - ./grafana-datasource.yml:/etc/grafana/provisioning/datasources/afriops.yml:ro
+volumes:
+  dbdata: null

@@ -1,0 +1,27 @@
+﻿OK   (35, 120, 0.01) attendu NORMAL obtenu NORMAL
+OK   (75, 600, 0.06) attendu WARNING obtenu WARNING
+OK   (97, 1850, 0.25) attendu CRITICAL obtenu CRITICAL
+OK   (30, 1500, 0.01) attendu CRITICAL obtenu CRITICAL
+OK   (90, 100, 0) attendu CRITICAL obtenu CRITICAL
+OK   (70, 100, 0) attendu NORMAL obtenu NORMAL
+OK   (70.1, 100, 0) attendu WARNING obtenu WARNING
+OK   (85, 100, 0) attendu WARNING obtenu WARNING
+OK   (85.1, 100, 0) attendu CRITICAL obtenu CRITICAL
+OK   (30, 500, 0) attendu NORMAL obtenu NORMAL
+OK   (30, 501, 0) attendu WARNING obtenu WARNING
+OK   (30, 1000, 0) attendu WARNING obtenu WARNING
+OK   (30, 1001, 0) attendu CRITICAL obtenu CRITICAL
+OK   (30, 100, 0.05) attendu NORMAL obtenu NORMAL
+OK   (30, 100, 0.051) attendu WARNING obtenu WARNING
+OK   (30, 100, 0.1) attendu WARNING obtenu WARNING
+OK   (30, 100, 0.101) attendu CRITICAL obtenu CRITICAL
+OK   (None, 100, 0) attendu UNKNOWN obtenu UNKNOWN
+OK   (30, None, 0) attendu UNKNOWN obtenu UNKNOWN
+OK   (30, 100, None) attendu UNKNOWN obtenu UNKNOWN
+OK   (-1, 100, 0) attendu UNKNOWN obtenu UNKNOWN
+OK   (30, -5, 0) attendu UNKNOWN obtenu UNKNOWN
+OK   (30, 100, -0.1) attendu UNKNOWN obtenu UNKNOWN
+OK   (30, 100, 1.5) attendu UNKNOWN obtenu UNKNOWN
+OK   (nan, 100, 0) attendu UNKNOWN obtenu UNKNOWN
+OK   (30, inf, 0) attendu UNKNOWN obtenu UNKNOWN
+26/26 tests reussis
