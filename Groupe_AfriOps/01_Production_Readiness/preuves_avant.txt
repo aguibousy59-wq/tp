@@ -1,3 +1,0 @@
-﻿AVANT restauration (15:35:24)
-health -> 200
-payment/1 -> 503
