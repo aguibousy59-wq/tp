@@ -1,6 +1,0 @@
-== Cas normal (trafic sain)
-CRITICAL ['Inspect dependencies'] | approbation: pending
-=> Validation humaine requise (Lead) avant toute action ; DevOps execute, SRE verifie.
-== Cas degrade (wallet arrete)
-CRITICAL ['Inspect dependencies', 'Open incident'] | approbation: pending
-=> Validation humaine requise (Lead) avant toute action ; DevOps execute, SRE verifie.

@@ -1,6 +1,0 @@
-﻿"Service","Paiement_pendant_arret","Latence_s","Console","Paiement_apres","Reprise_s"
-"grafana","200","5,2","indisponible","200","2"
-"prometheus","200","3,1","indisponible","200","2"
-"customer","503","4","-","200","2"
-"wallet","503","4","-","200","2"
-"db","503","4","-","200","2"

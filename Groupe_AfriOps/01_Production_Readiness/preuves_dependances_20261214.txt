@@ -1,0 +1,74 @@
+TESTS D'IMPACT - arret d'un seul service a la fois, reprise verifiee avant le suivant
+
+===== Service arrete : grafana
+[11:42:09] docker compose stop grafana
+ Container afriops_ready_to_run-grafana-1 Stopped 
+[11:42:13] POST /payment/1 -> 200 | body: {"status":"simulated_success","id":1,"note":"No money moved"}
+[11:42:14] GET /health     -> 200
+[11:42:14] Prometheus      -> 200   Grafana -> 000
+[11:42:17] docker compose start grafana
+[11:42:19] Reprise : POST /payment/1 -> 200, delai depuis start = 1.9 s
+grafana Up 1 second
+
+===== Service arrete : prometheus
+[11:42:19] docker compose stop prometheus
+ Container afriops_ready_to_run-prometheus-1 Stopped 
+[11:42:23] POST /payment/1 -> 200 | body: {"status":"simulated_success","id":1,"note":"No money moved"}
+[11:42:24] GET /health     -> 200
+[11:42:24] Prometheus      -> 000   Grafana -> 200
+[11:42:27] docker compose start prometheus
+[11:42:29] Reprise : POST /payment/1 -> 200, delai depuis start = 2.3 s
+prometheus Up 1 second
+
+===== Service arrete : customer
+[11:42:30] docker compose stop customer
+ Container afriops_ready_to_run-customer-1 Stopped 
+[11:42:33] POST /payment/1 -> 503 | body: {"detail":"Dependency failure"}
+[11:42:42] GET /health     -> 200
+[11:42:43] Prometheus      -> 200   Grafana -> 200
+[11:42:43] docker compose start customer
+[11:42:46] Reprise : POST /payment/1 -> 200, delai depuis start = 2.1 s
+customer Up 2 seconds
+
+===== Service arrete : wallet
+[11:42:46] docker compose stop wallet
+ Container afriops_ready_to_run-wallet-1 Stopped 
+[11:42:50] POST /payment/1 -> 503 | body: {"detail":"Dependency failure"}
+[11:42:58] GET /health     -> 200
+[11:42:59] Prometheus      -> 200   Grafana -> 200
+[11:43:00] docker compose start wallet
+[11:43:02] Reprise : POST /payment/1 -> 200, delai depuis start = 2.2 s
+wallet Up 2 seconds
+
+===== Service arrete : db
+[11:43:02] docker compose stop db
+ Container afriops_ready_to_run-db-1 Stopped 
+[11:43:06] POST /payment/1 -> 503 | body: {"detail":"Dependency failure"}
+[11:43:14] GET /health     -> 200
+[11:43:15] Prometheus      -> 200   Grafana -> 200
+[11:43:16] docker compose start db
+[11:43:17] Reprise : POST /payment/1 -> 200, delai depuis start = 1.3 s
+db Up 1 second (health: starting)
+
+===== Etat final
+SERVICE      STATUS
+customer     Up 34 seconds
+db           Up 1 second (health: starting)
+grafana      Up About a minute
+payment      Up About a minute
+prometheus   Up 49 seconds
+wallet       Up 17 seconds
+controle 1 : POST /payment/1 -> 200
+controle 2 : POST /payment/1 -> 200
+controle 3 : POST /payment/1 -> 200
+
+===== Controle post-tests [11:43:33]
+db Up 17 seconds (healthy)
+Alertes Prometheus: [('PaymentErrors', 'pending', '2026-12-14T11:43:07.093188151Z')]
+afriops_requests_total success 14
+afriops_requests_total error 9
+ count |  sum   
+-------+--------
+     2 | 150000
+(1 row)
+

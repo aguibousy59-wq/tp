@@ -1,0 +1,213 @@
+PREUVES DE RECETTE - TP1 Production Readiness / Atelier 1A
+
+### [2026-12-14 11:41:37 +0000] $ docker info --format '{{.OSType}}/{{.Architecture}} {{.ServerVersion}}'
+linux/x86_64 29.9.3
+
+### [2026-12-14 11:41:39 +0000] $ docker compose config --services
+customer
+db
+grafana
+wallet
+payment
+prometheus
+
+### [2026-12-14 11:41:40 +0000] $ docker compose config --images
+grafana/grafana:11.4.0
+postgres:16
+afriops-lab:1.0
+afriops-lab:1.0
+afriops-lab:1.0
+prom/prometheus:v3.0.1
+
+### [2026-12-14 11:41:41 +0000] $ docker compose ps -a
+NAME                                IMAGE                    COMMAND                  SERVICE      CREATED          STATUS                    PORTS
+afriops_ready_to_run-customer-1     afriops-lab:1.0          "uvicorn app:app --h…"   customer     8 days ago       Up 26 seconds             
+afriops_ready_to_run-db-1           postgres:16              "docker-entrypoint.s…"   db           27 seconds ago   Up 26 seconds (healthy)   5432/tcp
+afriops_ready_to_run-grafana-1      grafana/grafana:11.4.0   "/run.sh"                grafana      27 seconds ago   Up 25 seconds             127.0.0.1:3000->3000/tcp
+afriops_ready_to_run-payment-1      afriops-lab:1.0          "uvicorn app:app --h…"   payment      8 days ago       Up 19 seconds             127.0.0.1:8000->8000/tcp
+afriops_ready_to_run-prometheus-1   prom/prometheus:v3.0.1   "/bin/prometheus --c…"   prometheus   27 seconds ago   Up 26 seconds             127.0.0.1:9090->9090/tcp
+afriops_ready_to_run-wallet-1       afriops-lab:1.0          "uvicorn app:app --h…"   wallet       8 days ago       Up 20 seconds             
+
+### [2026-12-14 11:41:41 +0000] $ docker stats --no-stream --format 'table {{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}\t{{.MemPerc}}'
+NAME                                CPU %     MEM USAGE / LIMIT     MEM %
+afriops_ready_to_run-db-1           0.04%     34.46MiB / 7.583GiB   0.44%
+afriops_ready_to_run-prometheus-1   0.22%     77.35MiB / 7.583GiB   1.00%
+afriops_ready_to_run-grafana-1      0.09%     66.44MiB / 7.583GiB   0.86%
+afriops_ready_to_run-payment-1      0.64%     39.95MiB / 7.583GiB   0.51%
+afriops_ready_to_run-wallet-1       0.32%     38.01MiB / 7.583GiB   0.49%
+afriops_ready_to_run-customer-1     0.29%     56.55MiB / 7.583GiB   0.73%
+
+### [2026-12-14 11:41:44 +0000] $ curl.exe -s -i http://localhost:8000/health
+HTTP/1.1 200 OK
+date: Mon, 14 Dec 2026 11:41:44 GMT
+server: uvicorn
+content-length: 35
+content-type: application/json
+
+{"service":"payment","status":"up"}
+### [2026-12-14 11:41:45 +0000] $ curl.exe -s -i -X POST http://localhost:8000/payment/1
+HTTP/1.1 200 OK
+date: Mon, 14 Dec 2026 11:41:44 GMT
+server: uvicorn
+content-length: 61
+content-type: application/json
+
+{"status":"simulated_success","id":1,"note":"No money moved"}
+### [2026-12-14 11:41:45 +0000] $ curl.exe -s -i -X POST http://localhost:8000/payment/2
+HTTP/1.1 200 OK
+date: Mon, 14 Dec 2026 11:41:45 GMT
+server: uvicorn
+content-length: 61
+content-type: application/json
+
+{"status":"simulated_success","id":2,"note":"No money moved"}
+### [2026-12-14 11:41:46 +0000] $ curl.exe -s -i -X POST http://localhost:8000/payment/999
+HTTP/1.1 503 Service Unavailable
+date: Mon, 14 Dec 2026 11:41:45 GMT
+server: uvicorn
+content-length: 31
+content-type: application/json
+
+{"detail":"Dependency failure"}
+### [2026-12-14 11:41:46 +0000] $ docker compose exec -T payment python -c "import httpx; print(httpx.get('http://customer:8000/customer/1').json())"
+{'id': 1, 'active': True}
+
+### [2026-12-14 11:41:48 +0000] $ docker compose exec -T payment python -c "import httpx; print(httpx.get('http://wallet:8000/wallet/1').json())"
+{'id': 1, 'balance': 100000}
+
+### [2026-12-14 11:41:50 +0000] $ docker compose exec -T db psql -U lab -d afriops -c 'SELECT * FROM wallets ORDER BY id;'
+ id | balance 
+----+---------
+  1 |  100000
+  2 |   50000
+(2 rows)
+
+
+### [2026-12-14 11:41:51 +0000] $ curl.exe -s 'http://localhost:9090/api/v1/targets' | python -c "import json,sys; [print(t['labels']['job'], t['health'], t['scrapeUrl']) for t in json.load(sys.stdin)['data']['activeTargets']]"
+payment up http://payment:8000/metrics
+
+### [2026-12-14 11:41:52 +0000] $ curl.exe -s 'http://localhost:9090/api/v1/rules' | python -c "import json,sys; [print(r['name'], r.get('state'), r['query']) for g in json.load(sys.stdin)['data']['groups'] for r in g['rules']]"
+PaymentErrors inactive increase(afriops_requests_total{status="error"}[1m]) > 0
+
+### [2026-12-14 11:41:52 +0000] $ curl.exe -s http://localhost:3000/api/health
+{
+  "database": "ok",
+  "version": "11.4.0",
+  "commit": "b58701869e1a11b696010a6f28bd96b68a2cf0d0"
+}
+### [2026-12-14 11:41:52 +0000] $ docker compose logs --tail=20
+grafana-1     | logger=grafanaStorageLogger t=2026-12-14T11:41:24.889475386Z level=info msg="Storage starting"
+grafana-1     | logger=provisioning.dashboard t=2026-12-14T11:41:24.889794456Z level=info msg="starting to provision dashboards"
+customer-1    | INFO:     172.19.0.7:35342 - "GET /customer/1 HTTP/1.1" 200 OK
+wallet-1      | INFO:     172.19.0.7:42558 - "GET /wallet/1 HTTP/1.1" 200 OK
+grafana-1     | logger=provisioning.dashboard t=2026-12-14T11:41:24.889808507Z level=info msg="finished to provision dashboards"
+grafana-1     | logger=ngalert.state.manager t=2026-12-14T11:41:24.889096364Z level=info msg="Warming state cache for startup"
+wallet-1      | INFO:     172.19.0.7:42564 - "GET /wallet/1 HTTP/1.1" 200 OK
+prometheus-1  | time=2026-12-14T11:41:15.963Z level=INFO source=main.go:1446 msg="Loading configuration file" filename=/etc/prometheus/prometheus.yml
+grafana-1     | logger=http.server t=2026-12-14T11:41:24.89765227Z level=info msg="HTTP Server Listen" address=[::]:3000 protocol=http subUrl= socket=
+prometheus-1  | time=2026-12-14T11:41:15.978Z level=INFO source=main.go:1485 msg="updated GOGC" old=100 new=75
+db-1          | 
+prometheus-1  | time=2026-12-14T11:41:15.978Z level=INFO source=main.go:1495 msg="Completed loading of configuration file" db_storage=2.892µs remote_storage=2.741µs web_handler=935ns query_engine=2.391µs scrape=1.227256ms scrape_sd=83.794µs notify=1.748µs notify_sd=1.436µs rules=8.185636ms tracing=44.505µs filename=/etc/prometheus/prometheus.yml totalDuration=15.669911ms
+prometheus-1  | time=2026-12-14T11:41:15.978Z level=INFO source=main.go:1224 msg="Server is ready to receive web requests."
+grafana-1     | logger=ngalert.state.manager t=2026-12-14T11:41:24.928522767Z level=info msg="State cache has been initialized" states=0 duration=39.416713ms
+customer-1    | INFO:     172.19.0.7:35346 - "GET /customer/1 HTTP/1.1" 200 OK
+grafana-1     | logger=ngalert.scheduler t=2026-12-14T11:41:24.928681265Z level=info msg="Starting scheduler" tickInterval=10s maxAttempts=1
+grafana-1     | logger=ticker t=2026-12-14T11:41:24.929028758Z level=info msg=starting first_tick=2026-12-14T11:41:30Z
+wallet-1      | INFO:     172.19.0.7:42578 - "GET /wallet/1 HTTP/1.1" 200 OK
+prometheus-1  | time=2026-12-14T11:41:15.978Z level=INFO source=manager.go:168 msg="Starting rule manager..." component="rule manager"
+customer-1    | INFO:     172.19.0.7:35356 - "GET /customer/1 HTTP/1.1" 200 OK
+prometheus-1  | time=2026-12-14T11:41:23.843Z level=INFO source=compact.go:571 msg="write block resulted in empty block" component=tsdb mint=1796932800000 maxt=1796940000000 duration=30.034883ms
+prometheus-1  | time=2026-12-14T11:41:23.846Z level=INFO source=head.go:1371 msg="Head GC completed" component=tsdb caller=truncateMemory duration=2.342178ms
+grafana-1     | logger=sqlstore.transactions t=2026-12-14T11:41:24.966693654Z level=info msg="Database locked, sleeping then retrying" error="database is locked" retry=0 code="database is locked"
+grafana-1     | logger=grafana-apiserver t=2026-12-14T11:41:25.476133478Z level=info msg="Adding GroupVersion playlist.grafana.app v0alpha1 to ResourceManager"
+grafana-1     | logger=grafana-apiserver t=2026-12-14T11:41:25.477085631Z level=info msg="Adding GroupVersion featuretoggle.grafana.app v0alpha1 to ResourceManager"
+grafana-1     | logger=grafana-apiserver t=2026-12-14T11:41:25.479814166Z level=info msg="Adding GroupVersion iam.grafana.app v0alpha1 to ResourceManager"
+grafana-1     | logger=plugins.update.checker t=2026-12-14T11:41:25.776016954Z level=info msg="Update check succeeded" duration=886.665728ms
+grafana-1     | logger=grafana.update.checker t=2026-12-14T11:41:25.783782605Z level=info msg="Update check succeeded" duration=894.503384ms
+wallet-1      | INFO:     172.19.0.7:42592 - "GET /wallet/1 HTTP/1.1" 200 OK
+wallet-1      | INFO:     172.19.0.7:42606 - "GET /wallet/1 HTTP/1.1" 200 OK
+customer-1    | INFO:     172.19.0.7:35368 - "GET /customer/1 HTTP/1.1" 200 OK
+customer-1    | INFO:     172.19.0.7:55944 - "GET /customer/1 HTTP/1.1" 200 OK
+customer-1    | INFO:     172.19.0.7:55958 - "GET /customer/1 HTTP/1.1" 200 OK
+grafana-1     | logger=sqlstore.transactions t=2026-12-14T11:41:25.809415416Z level=info msg="Database locked, sleeping then retrying" error="database is locked" retry=0 code="database is locked"
+wallet-1      | INFO:     172.19.0.7:51862 - "GET /wallet/1 HTTP/1.1" 200 OK
+db-1          | PostgreSQL Database directory appears to contain a database; Skipping initialization
+db-1          | 
+db-1          | 2026-12-14 11:41:16.202 UTC [1] LOG:  starting PostgreSQL 16.16 (Debian 16.16-1.pgdg13+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
+db-1          | 2026-12-14 11:41:16.202 UTC [1] LOG:  listening on IPv4 address "0.0.0.0", port 5432
+db-1          | 2026-12-14 11:41:16.203 UTC [1] LOG:  listening on IPv6 address "::", port 5432
+grafana-1     | logger=plugin.angulardetectorsprovider.dynamic t=2026-12-14T11:41:25.843264572Z level=info msg="Patterns update finished" duration=923.452399ms
+grafana-1     | logger=plugin.installer t=2026-12-14T11:41:28.387928454Z level=info msg="Installing plugin" pluginId=grafana-lokiexplore-app version=
+prometheus-1  | time=2026-12-14T11:41:23.937Z level=INFO source=compact.go:580 msg="write block" component=tsdb mint=1796984860194 maxt=1796990400000 ulid=01M9T5Q0G723HNWA5AQT3XAH49 duration=90.488368ms ooo=false
+prometheus-1  | time=2026-12-14T11:41:23.941Z level=INFO source=head.go:1371 msg="Head GC completed" component=tsdb caller=truncateMemory duration=2.892616ms
+prometheus-1  | time=2026-12-14T11:41:24.006Z level=INFO source=compact.go:580 msg="write block" component=tsdb mint=1796990400637 maxt=1796997600000 ulid=01M9T5Q0K5TKBD9J1CW59FV9WY duration=64.999408ms ooo=false
+wallet-1      | INFO:     172.19.0.7:51870 - "GET /wallet/1 HTTP/1.1" 200 OK
+wallet-1      | INFO:     172.19.0.7:37890 - "GET /wallet/1 HTTP/1.1" 200 OK
+wallet-1      | INFO:     172.19.0.7:34844 - "GET /wallet/1 HTTP/1.1" 200 OK
+wallet-1      | INFO:     172.19.0.7:43310 - "GET /wallet/1 HTTP/1.1" 200 OK
+wallet-1      | INFO:     172.19.0.7:49380 - "GET /wallet/2 HTTP/1.1" 200 OK
+wallet-1      | INFO:     172.19.0.7:49386 - "GET /wallet/999 HTTP/1.1" 404 Not Found
+payment-1     | INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+grafana-1     | logger=installer.fs t=2026-12-14T11:41:28.488440525Z level=info msg="Downloaded and extracted grafana-lokiexplore-app v1.0.10 zip successfully to /var/lib/grafana/plugins/grafana-lokiexplore-app"
+customer-1    | INFO:     172.19.0.7:36970 - "GET /customer/1 HTTP/1.1" 200 OK
+customer-1    | INFO:     172.19.0.7:52710 - "GET /customer/1 HTTP/1.1" 200 OK
+customer-1    | INFO:     172.19.0.7:51448 - "GET /customer/1 HTTP/1.1" 200 OK
+customer-1    | INFO:     172.19.0.7:34654 - "GET /customer/1 HTTP/1.1" 200 OK
+payment-1     | INFO:     172.19.0.3:44614 - "GET /metrics HTTP/1.1" 200 OK
+grafana-1     | logger=plugins.registration t=2026-12-14T11:41:28.522959634Z level=info msg="Plugin registered" pluginId=grafana-lokiexplore-app
+db-1          | 2026-12-14 11:41:16.215 UTC [1] LOG:  listening on Unix socket "/var/run/postgresql/.s.PGSQL.5432"
+db-1          | 2026-12-14 11:41:16.232 UTC [29] LOG:  database system was interrupted; last known up at 2026-12-06 12:39:01 UTC
+db-1          | 2026-12-14 11:41:16.670 UTC [29] LOG:  database system was not properly shut down; automatic recovery in progress
+db-1          | 2026-12-14 11:41:16.678 UTC [29] LOG:  redo starts at 0/19843F8
+db-1          | 2026-12-14 11:41:16.678 UTC [29] LOG:  invalid record length at 0/19844E0: expected at least 24, got 0
+db-1          | 2026-12-14 11:41:16.678 UTC [29] LOG:  redo done at 0/19844A8 system usage: CPU: user: 0.00 s, system: 0.00 s, elapsed: 0.00 s
+grafana-1     | logger=plugin.backgroundinstaller t=2026-12-14T11:41:28.523058588Z level=info msg="Plugin successfully installed" pluginId=grafana-lokiexplore-app version= duration=3.633871707s
+wallet-1      | INFO:     Started server process [1]
+wallet-1      | INFO:     Waiting for application startup.
+wallet-1      | INFO:     Application startup complete.
+customer-1    | INFO:     172.19.0.7:34374 - "GET /customer/2 HTTP/1.1" 200 OK
+customer-1    | INFO:     172.19.0.7:34386 - "GET /customer/999 HTTP/1.1" 200 OK
+payment-1     | INFO:     172.19.0.3:44614 - "GET /metrics HTTP/1.1" 200 OK
+payment-1     | INFO:     172.19.0.3:44614 - "GET /metrics HTTP/1.1" 200 OK
+payment-1     | INFO:     172.19.0.3:44614 - "GET /metrics HTTP/1.1" 200 OK
+payment-1     | INFO:     172.19.0.3:44614 - "GET /metrics HTTP/1.1" 200 OK
+prometheus-1  | time=2026-12-14T11:41:24.009Z level=INFO source=head.go:1371 msg="Head GC completed" component=tsdb caller=truncateMemory duration=1.702228ms
+prometheus-1  | time=2026-12-14T11:41:24.009Z level=INFO source=checkpoint.go:99 msg="Creating checkpoint" component=tsdb from_segment=42 to_segment=43 mint=1796997600000
+wallet-1      | INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+wallet-1      | INFO:     172.19.0.7:40718 - "GET /wallet/1 HTTP/1.1" 200 OK
+wallet-1      | INFO:     172.19.0.7:40724 - "GET /wallet/2 HTTP/1.1" 200 OK
+wallet-1      | INFO:     172.19.0.7:33792 - "GET /wallet/999 HTTP/1.1" 404 Not Found
+customer-1    | INFO:     Started server process [1]
+db-1          | 2026-12-14 11:41:16.687 UTC [27] LOG:  checkpoint starting: end-of-recovery immediate wait
+db-1          | 2026-12-14 11:41:16.709 UTC [27] LOG:  checkpoint complete: wrote 3 buffers (0.0%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.006 s, sync=0.002 s, total=0.025 s; sync files=2, longest=0.001 s, average=0.001 s; distance=0 kB, estimate=0 kB; lsn=0/19844E0, redo lsn=0/19844E0
+db-1          | 2026-12-14 11:41:16.714 UTC [1] LOG:  database system is ready to accept connections
+payment-1     | INFO:     172.19.0.1:35968 - "GET /health HTTP/1.1" 200 OK
+customer-1    | INFO:     Waiting for application startup.
+prometheus-1  | time=2026-12-14T11:41:24.023Z level=INFO source=head.go:1333 msg="WAL checkpoint complete" component=tsdb first=42 last=43 duration=14.067578ms
+prometheus-1  | time=2026-12-14T11:41:24.103Z level=INFO source=compact.go:519 msg="compact blocks" component=tsdb count=3 mint=1796905188138 maxt=1796925600000 ulid=01M9T5Q0NRPP9MBXZ4Z91GRQ30 sources="[01M9G9KRXZD76EK02YC7MF04FP 01M9GMSZFYEDW4J08XMXATFP2G 01M9GNA88DZ636KCJHJN4QNEPN]" duration=79.325865ms
+prometheus-1  | time=2026-12-14T11:41:24.108Z level=INFO source=db.go:1814 msg="Deleting obsolete block" component=tsdb block=01M9GMSZFYEDW4J08XMXATFP2G
+wallet-1      | INFO:     172.19.0.7:33798 - "GET /wallet/1 HTTP/1.1" 200 OK
+prometheus-1  | time=2026-12-14T11:41:24.113Z level=INFO source=db.go:1814 msg="Deleting obsolete block" component=tsdb block=01M9G9KRXZD76EK02YC7MF04FP
+prometheus-1  | time=2026-12-14T11:41:24.118Z level=INFO source=db.go:1814 msg="Deleting obsolete block" component=tsdb block=01M9GNA88DZ636KCJHJN4QNEPN
+prometheus-1  | time=2026-12-14T11:41:24.187Z level=INFO source=compact.go:519 msg="compact blocks" component=tsdb count=2 mint=1796905188138 maxt=1796932800000 ulid=01M9T5Q0RP9X713FJ5HF5Q74F3 sources="[01M9T5Q0NRPP9MBXZ4Z91GRQ30 01M9JA9VH9EN7Z6BB65W0PJS28]" duration=68.332705ms
+prometheus-1  | time=2026-12-14T11:41:24.191Z level=INFO source=db.go:1814 msg="Deleting obsolete block" component=tsdb block=01M9T5Q0NRPP9MBXZ4Z91GRQ30
+customer-1    | INFO:     Application startup complete.
+prometheus-1  | time=2026-12-14T11:41:24.193Z level=INFO source=db.go:1814 msg="Deleting obsolete block" component=tsdb block=01M9JA9VH9EN7Z6BB65W0PJS28
+payment-1     | INFO:httpx:HTTP Request: GET http://customer:8000/customer/1 "HTTP/1.1 200 OK"
+customer-1    | INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+customer-1    | INFO:     172.19.0.7:59962 - "GET /customer/1 HTTP/1.1" 200 OK
+customer-1    | INFO:     172.19.0.7:59976 - "GET /customer/2 HTTP/1.1" 200 OK
+payment-1     | INFO:httpx:HTTP Request: GET http://wallet:8000/wallet/1 "HTTP/1.1 200 OK"
+payment-1     | INFO:root:payment id=1 status=success
+payment-1     | INFO:     172.19.0.1:35980 - "POST /payment/1 HTTP/1.1" 200 OK
+customer-1    | INFO:     172.19.0.7:35302 - "GET /customer/999 HTTP/1.1" 200 OK
+customer-1    | INFO:     172.19.0.7:35308 - "GET /customer/1 HTTP/1.1" 200 OK
+payment-1     | INFO:httpx:HTTP Request: GET http://customer:8000/customer/2 "HTTP/1.1 200 OK"
+payment-1     | INFO:httpx:HTTP Request: GET http://wallet:8000/wallet/2 "HTTP/1.1 200 OK"
+payment-1     | INFO:root:payment id=2 status=success
+payment-1     | INFO:     172.19.0.1:35986 - "POST /payment/2 HTTP/1.1" 200 OK
+payment-1     | INFO:httpx:HTTP Request: GET http://customer:8000/customer/999 "HTTP/1.1 200 OK"
+payment-1     | INFO:httpx:HTTP Request: GET http://wallet:8000/wallet/999 "HTTP/1.1 404 Not Found"
+payment-1     | INFO:root:payment id=999 status=error
+payment-1     | INFO:     172.19.0.1:55804 - "POST /payment/999 HTTP/1.1" 503 Service Unavailable
+payment-1     | INFO:     172.19.0.3:44614 - "GET /metrics HTTP/1.1" 200 OK
