@@ -1,0 +1,37 @@
+﻿Tests unitaires : 48 passed in 0.23s
+
+=== A. Sans trafic recent
+[578679dc] UNKNOWN  actions=['Check telemetry']  approbation=pending
+  note : aucun trafic recent : latence et taux d'erreur non mesurables
+  - Check telemetry : verifier http://localhost:9090/targets et la presence de trafic
+=> Validation humaine requise. Puis : python main_aiops.py --approve 578679dc --approver NOM --executed "action faite" --verify
+
+=== B. Etat sain avec trafic
+[6cc9cd07] NORMAL  actions=['Observe']  approbation=not_required
+  - Observe : aucune action
+  signal ML (indicatif, sans effet sur l'etat) : {'anomaly': True, 'advisory_only': True}
+
+--- injection : arret de customer
+
+=== C. Panne en cours (customer arrete)
+[1d2bb265] CRITICAL  actions=['Inspect dependencies', 'Open incident']  approbation=pending
+  - Inspect dependencies : docker compose ps -a ; tester customer et wallet depuis payment
+  - Open incident : ouvrir un ticket ; docker compose logs --since 5m --timestamps payment wallet db
+  signal ML (indicatif, sans effet sur l'etat) : {'anomaly': True, 'advisory_only': True}
+=> Validation humaine requise. Puis : python main_aiops.py --approve 1d2bb265 --approver NOM --executed "action faite" --verify
+
+=== D. Approbation avec un approbateur vide (doit etre refusee)
+Refuse : un approbateur nomme est obligatoire
+
+=== E. Le Lead approuve, le DevOps redemarre customer (action manuelle), puis verification apres 1 fenetre
+[1d2bb265] APPROUVEE par Lead (Technology Lead) ; action : docker compose start customer
+  verification : etat=NORMAL -> REPRISE PROUVEE
+  cycle : recovered
+
+=== Historique
+08:55:58 decision     578679dc UNKNOWN  ['Check telemetry'] [pending]
+08:57:32 decision     6cc9cd07 NORMAL   ['Observe'] [not_required]
+08:58:44 decision     1d2bb265 CRITICAL ['Inspect dependencies', 'Open incident'] [recovered]
+08:59:55 approbation  1d2bb265 oui par Lead (Technology Lead)
+09:00:34 verification 1d2bb265 etat=NORMAL reprise=True
+
