@@ -1,0 +1,47 @@
+# TP2 - Regles d'alerte proposees (a valider avec promtool avant tout deploiement).
+# Ne remplace PAS alerts.yml du kit : a tester d'abord sur une instance Prometheus jetable
+# (voir test_alertes_proposees.ps1).
+#
+# Point cle : `interval: 10s` au niveau du GROUPE suffit a evaluer les regles toutes les 10 s,
+# sans modifier `global.evaluation_interval` (1 minute par defaut) de prometheus.yml.
+groups:
+  - name: afriops_proposees
+    interval: 10s
+    rules:
+      # La regle du kit (reference), evaluee ici a 10 s pour mesurer l'effet de l'intervalle seul.
+      - alert: PaymentErrors
+        expr: increase(afriops_requests_total{status="error"}[1m]) > 0
+        for: 5s
+        labels: {severity: warning}
+        annotations:
+          summary: "Echecs de paiement (regle du kit, intervalle 10 s)"
+
+      # Taux d'erreur en pourcentage : ne se declenche que s'il y a du trafic (diviseur non nul).
+      - alert: PaymentErrorRateHigh
+        expr: |
+          100 * sum(rate(afriops_requests_total{status="error"}[1m]))
+              / (sum(rate(afriops_requests_total[1m])) > 0) > 10
+        for: 20s
+        labels: {severity: critical}
+        annotations:
+          summary: "Plus de 10 % des paiements echouent"
+          runbook: "docker compose ps -a ; docker compose logs --since 5m --timestamps payment wallet customer db"
+
+      # La cible de collecte n'est plus joignable : on ne voit plus rien, ce n'est pas 'zero erreur'.
+      - alert: PaymentDown
+        expr: up{job="payment"} == 0
+        for: 30s
+        labels: {severity: critical}
+        annotations:
+          summary: "Le service payment n'est plus collecte"
+          runbook: "docker compose ps payment ; docker compose logs --tail=50 payment"
+
+      # Latence P95 sur 2 minutes (5 minutes retarderait trop la detection et la reprise).
+      - alert: PaymentLatencyP95High
+        expr: |
+          histogram_quantile(0.95, sum by (le) (rate(afriops_latency_seconds_bucket[2m]))) > 1
+        for: 1m
+        labels: {severity: warning}
+        annotations:
+          summary: "Latence P95 des paiements superieure a 1 s"
+          runbook: "docker stats --no-stream ; verifier les dependances (wallet, db)"

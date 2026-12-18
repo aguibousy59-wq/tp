@@ -1,0 +1,36 @@
+﻿releves utilisables : 38 / 38 (rejetes : 0)
+{"report": {"fit": 30, "holdout": 8, "holdout_false_positives": 0, "stress_points": 3, "stress_detected": 3, "k": 5.0, "worst_train_z": 1.17}, "stats": {"cpu": {"median": 5.0551, "sigma": 3.1543, "min": 1.4183, "max": 12.3095}, "latency_ms": {"median": 143.125, "sigma": 75.6609, "min": 73.9583, "max": 219.5946}}}
+reference : baseline_lab.json
+
+
+##### VALIDATION SUR SCENARIOS NEUFS (reference statistique)
+
+=== V1. Sain, charge faible (1 generateur)
+[f77f9e59] NORMAL  actions=['Observe']  approbation=not_required
+  - Observe : aucune action
+  ecart a la reference saine (indicatif, sans effet sur l'etat) : {'anomaly': False, 'worst_metric': 'latency_ms', 'z': {'cpu': -0.8, 'latency_ms': -1.1}, 'k': 5.0, 'out_of_baseline_range': ['latency_ms'], 'advisory_only': True}
+
+=== V2. Sain, charge moyenne (2 generateurs)
+[2c485c9a] NORMAL  actions=['Observe']  approbation=not_required
+  - Observe : aucune action
+  ecart a la reference saine (indicatif, sans effet sur l'etat) : {'anomaly': False, 'worst_metric': 'latency_ms', 'z': {'cpu': -0.1, 'latency_ms': -1.0}, 'k': 5.0, 'out_of_baseline_range': ['latency_ms'], 'advisory_only': True}
+
+=== V3. Sain, charge plus elevee (3 generateurs)
+[6fd0dff7] NORMAL  actions=['Observe']  approbation=not_required
+  - Observe : aucune action
+  ecart a la reference saine (indicatif, sans effet sur l'etat) : {'anomaly': False, 'worst_metric': 'latency_ms', 'z': {'cpu': 0.5, 'latency_ms': -1.2}, 'k': 5.0, 'out_of_baseline_range': ['latency_ms'], 'advisory_only': True}
+
+=== V4. Forte charge (8 generateurs), jamais vue a l'entrainement
+[ac3709e7] NORMAL  actions=['Observe']  approbation=not_required
+  - Observe : aucune action
+  ecart a la reference saine (indicatif, sans effet sur l'etat) : {'anomaly': False, 'worst_metric': 'cpu', 'z': {'cpu': 3.7, 'latency_ms': -1.0}, 'k': 5.0, 'out_of_baseline_range': ['cpu', 'latency_ms'], 'advisory_only': True}
+
+--- injection : arret de wallet (panne differente de celle utilisee pour concevoir)
+
+=== V5. PANNE (wallet arrete)
+[51d09015] CRITICAL  actions=['Inspect dependencies', 'Open incident']  approbation=pending
+  - Inspect dependencies : docker compose ps -a ; tester customer et wallet depuis payment
+  - Open incident : ouvrir un ticket ; docker compose logs --since 5m --timestamps payment wallet db
+  ecart a la reference saine (indicatif, sans effet sur l'etat) : {'anomaly': True, 'worst_metric': 'latency_ms', 'z': {'cpu': -1.2, 'latency_ms': 60.4}, 'k': 5.0, 'out_of_baseline_range': ['cpu', 'latency_ms'], 'advisory_only': True}
+=> Validation humaine requise. Puis : python main_aiops.py --approve 51d09015 --approver NOM --executed "action faite" --verify
+--- wallet redemarre

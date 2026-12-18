@@ -1,0 +1,6 @@
+pg_dump_s=0.65
+restore_s=0.5
+source=2 lignes, somme 150000
+restaure=2 lignes, somme 150000
+md5_source=045312811c5b93484181d2aaa1ce9c9d
+md5_restaure=045312811c5b93484181d2aaa1ce9c9d

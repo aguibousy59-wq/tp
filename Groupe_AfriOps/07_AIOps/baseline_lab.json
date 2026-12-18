@@ -1,0 +1,35 @@
+{
+  "created": "2026-12-15T09:59:29.959123+00:00",
+  "kind": "robust-median-mad",
+  "features": [
+    "cpu",
+    "latency_ms"
+  ],
+  "samples": 38,
+  "rejected_samples": 0,
+  "k": 5.0,
+  "stats": {
+    "cpu": {
+      "median": 5.0551,
+      "sigma": 3.1543,
+      "min": 1.4183,
+      "max": 12.3095
+    },
+    "latency_ms": {
+      "median": 143.125,
+      "sigma": 75.6609,
+      "min": 73.9583,
+      "max": 219.5946
+    }
+  },
+  "report": {
+    "fit": 30,
+    "holdout": 8,
+    "holdout_false_positives": 0,
+    "stress_points": 3,
+    "stress_detected": 3,
+    "k": 5.0,
+    "worst_train_z": 1.17
+  },
+  "note": "Reference indicative, calibree sur UNE seule session de mesures du laboratoire sain."
+}

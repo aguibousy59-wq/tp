@@ -1,0 +1,9 @@
+﻿  1 clients :   34.8 req/s | erreurs   0.0 % | p50 27.0 p95 35.1 p99 43.4 ms | cpu payment 55.48 %
+  2 clients :   58.9 req/s | erreurs   0.0 % | p50 32.3 p95 41.2 p99 51.6 ms | cpu payment 97.26 %
+  3 clients :   80.9 req/s | erreurs   0.0 % | p50 35.8 p95 48.5 p99 59.1 ms | cpu payment 143.14 %
+  5 clients :  113.3 req/s | erreurs   0.0 % | p50 41.6 p95 67.8 p99 79.7 ms | cpu payment 234.33 %
+ 10 clients :  122.5 req/s | erreurs   0.0 % | p50 76.3 p95 123.3 p99 164.4 ms | cpu payment 357.17 %
+ 20 clients :   17.1 req/s | erreurs  3.71 % | p50 137.0 p95 230.3 p99 405.0 ms | cpu payment 0.14 %
+ 40 clients :  111.8 req/s | erreurs   0.0 % | p50 342.4 p95 571.2 p99 747.3 ms | cpu payment 394.77 %
+ 60 clients :  110.8 req/s | erreurs   0.0 % | p50 513.2 p95 819.9 p99 878.0 ms | cpu payment 381.65 %
+ecrit : resultats_paliers.csv

@@ -1,0 +1,15 @@
+﻿08:56:15  image=prom/prometheus:v3.0.1 reseau=afriops_ready_to_run_default
+08:56:17  promtool : Checking /r/alerts_proposees.yml
+  SUCCESS: 4 rules found
+08:56:25  cible payment collectee par l'instance de test : True
+08:56:40  etat initial des alertes : []
+08:56:41  T0 : wallet arrete
+08:56:45  premiere erreur 503 cote client (T0 + 5 s)
+08:56:55  alerte PaymentLatencyP95High=pending  (+10 s apres la premiere erreur)
+08:57:15  alerte PaymentErrors=pending  (+30 s apres la premiere erreur)
+08:57:15  alerte PaymentErrorRateHigh=pending  (+30 s apres la premiere erreur)
+08:57:25  alerte PaymentErrors=firing  (+40 s apres la premiere erreur)
+08:57:35  alerte PaymentErrorRateHigh=firing  (+50 s apres la premiere erreur)
+08:57:36  wallet redemarre
+08:59:45  alertes revenues a la normale (+130 s apres le redemarrage)
+08:59:48  instance de test supprimee ; wallet : Up 2 minutes

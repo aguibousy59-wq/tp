@@ -1,0 +1,5 @@
+﻿09:05:59.794  sonde active, etat nominal (10 s)
+09:06:00.444  T0 : customer arrete
+09:06:28.924  customer redemarre (T0 + 29 s)
+09:07:05.532  ALERTE a 09:06:09.819  (T0 +10,0 s)
+09:07:05.532  REPRISE a 09:06:31.275  (T0 +31,5 s)

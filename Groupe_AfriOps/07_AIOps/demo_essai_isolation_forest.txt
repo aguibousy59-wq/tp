@@ -1,0 +1,36 @@
+﻿releves utilisables : 38 / 38 (rejetes : 0)
+{"fit": 30, "holdout": 8, "holdout_false_positives": 0, "stress_points": 3, "stress_detected": 3, "range_min": [1.7637, 72.875, 0.0], "range_max": [10.4549, 157.75, 0.0]}
+modele : model_lab.joblib ; description : baseline_meta.json
+
+
+##### EVALUATION INDEPENDANTE (modele calibre sur mesures reelles)
+
+=== S1. Sain, charge faible (1 generateur)
+[243e0f81] NORMAL  actions=['Observe']  approbation=not_required
+  - Observe : aucune action
+  signal ML (indicatif, sans effet sur l'etat) : {'anomaly': True, 'calibrated': True, 'advisory_only': True}
+
+=== S2. Sain, charge moyenne (2 generateurs)
+[aadef48b] NORMAL  actions=['Observe']  approbation=not_required
+  - Observe : aucune action
+  signal ML (indicatif, sans effet sur l'etat) : {'anomaly': True, 'calibrated': True, 'advisory_only': True}
+
+=== S3. Forte charge (8 generateurs), hors plage d'entrainement
+[a1906230] NORMAL  actions=['Observe']  approbation=not_required
+  - Observe : aucune action
+  signal ML (indicatif, sans effet sur l'etat) : {'anomaly': True, 'calibrated': True, 'advisory_only': True}
+
+--- injection : arret de customer
+
+=== S4. PANNE (customer arrete)
+[60227d03] CRITICAL  actions=['Inspect dependencies', 'Open incident']  approbation=pending
+  - Inspect dependencies : docker compose ps -a ; tester customer et wallet depuis payment
+  - Open incident : ouvrir un ticket ; docker compose logs --since 5m --timestamps payment wallet db
+  signal ML (indicatif, sans effet sur l'etat) : {'anomaly': True, 'calibrated': True, 'advisory_only': True}
+=> Validation humaine requise. Puis : python main_aiops.py --approve 60227d03 --approver NOM --executed "action faite" --verify
+--- customer redemarre
+
+=== Comparaison : ancien modele SYNTHETIQUE sur l'etat sain (1 generateur)
+[36393723] NORMAL  actions=['Observe']  approbation=not_required
+  - Observe : aucune action
+  signal ML (indicatif, sans effet sur l'etat) : {'anomaly': True, 'calibrated': False, 'advisory_only': True}

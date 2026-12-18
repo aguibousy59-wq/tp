@@ -1,4 +1,4 @@
-﻿import io
+import io
 import json
 import math
 
@@ -96,6 +96,27 @@ def test_query_absente_nan_et_multiple(monkeypatch):
     assert pc.query("x") is None
 
 
+@pytest.mark.parametrize("given,expected", [
+    ("http://localhost:9090", "http://127.0.0.1:9090"),
+    ("http://localhost", "http://127.0.0.1"),
+    ("http://prometheus:9090", "http://prometheus:9090"),        # reseau Docker : inchange
+    ("http://127.0.0.1:9090", "http://127.0.0.1:9090"),
+    ("http://monlocalhost.example:9090", "http://monlocalhost.example:9090"),
+])
+def test_localhost_remplace_par_127(given, expected):
+    assert pc.fast_base(given) == expected
+
+
+def test_query_utilise_l_adresse_rapide(monkeypatch):
+    seen = []
+    def spy(url, timeout=5):
+        seen.append(url)
+        return io.BytesIO(json.dumps(prom("1")).encode())
+    monkeypatch.setattr(pc, "urlopen", spy)
+    pc.query("x", base="http://localhost:9090")
+    assert seen[0].startswith("http://127.0.0.1:9090/api/v1/query?")
+
+
 def test_query_statut_erreur(monkeypatch):
     monkeypatch.setattr(pc, "urlopen", fake_response(prom("1", status="error")))
     with pytest.raises(RuntimeError):
@@ -183,7 +204,7 @@ def test_cli_de_bout_en_bout(tmp_path, monkeypatch, capsys):
     seq = iter([metrics(error=1.0), metrics()])       # panne, puis reprise
     monkeypatch.setattr(pc, "collect_samples", lambda *a, **k: next(seq))
     monkeypatch.setattr(main_aiops, "pc", pc)
-    args = main_aiops.parser().parse_args(["--log", log, "--model", "", "--samples", "1"])
+    args = main_aiops.parser().parse_args(["--log", log, "--baseline", "", "--samples", "1"])
     ev = main_aiops.run(args, collector=pc.collect_samples)
     assert ev["state"] == "CRITICAL"
     args = main_aiops.parser().parse_args(["--log", log, "--approve", ev["id"], "--approver", "Lead",

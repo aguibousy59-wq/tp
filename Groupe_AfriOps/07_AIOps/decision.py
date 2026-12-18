@@ -68,13 +68,13 @@ def load_events(path=None):
         return [json.loads(line) for line in f if line.strip()]
 
 
-def log_decision(inputs, state, actions, notes=None, ml=None, path=None):
+def log_decision(inputs, state, actions, notes=None, baseline=None, path=None):
     """Consigne une decision. Elle reste 'pending' tant qu'un humain ne l'a pas approuvee."""
     event = {
         "type": "decision", "id": uuid.uuid4().hex[:8], "time": _now(),
         "inputs": inputs, "state": state, "actions": actions,
         "runbook": [RUNBOOK.get(a, "") for a in actions],
-        "notes": notes or [], "ml_signal": ml,
+        "notes": notes or [], "baseline_signal": baseline,
         "approval": "not_required" if state == "NORMAL" else "pending",
     }
     _write(event, path or DEFAULT_LOG)

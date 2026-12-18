@@ -8,7 +8,7 @@ import math
 import os
 import statistics
 import time
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit, urlunsplit
 from urllib.request import urlopen
 
 BASE = os.environ.get("PROM_URL", "http://prometheus:9090")
@@ -23,9 +23,19 @@ TRAFFIC = 'sum(rate(afriops_requests_total{service="payment"}[1m]))'
 UP = 'up{job="payment"}'
 
 
+def fast_base(base):
+    """Sous Windows, 'localhost' tente IPv6 d'abord : ~2 s perdues PAR requete (mesure : 10,5 s contre
+    0,3 s par releve complet). On utilise donc 127.0.0.1, qui est aussi ce que Docker publie ici."""
+    parts = urlsplit(base)
+    if parts.hostname == "localhost":
+        netloc = "127.0.0.1" + (f":{parts.port}" if parts.port else "")
+        return urlunsplit((parts.scheme, netloc, parts.path, parts.query, parts.fragment))
+    return base
+
+
 def query(expr, base=None, timeout=5):
     """Valeur unique d'une requete instantanee, ou None si absente / multiple / non finie."""
-    url = (base or BASE) + "/api/v1/query?" + urlencode({"query": expr})
+    url = fast_base(base or BASE) + "/api/v1/query?" + urlencode({"query": expr})
     with urlopen(url, timeout=timeout) as r:
         data = json.load(r)
     if data.get("status") != "success":

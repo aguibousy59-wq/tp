@@ -1,0 +1,2 @@
+clients,duree_s,requetes,req_par_s,erreurs,erreurs_pct,p50_ms,p95_ms,p99_ms,cpu_payment_pct,cpu_customer_pct,cpu_wallet_pct,cpu_db_pct
+20,15.1,1815,120.5,0,0.0,155.5,244.8,334.9,326.81,18.88,149.95,79.39

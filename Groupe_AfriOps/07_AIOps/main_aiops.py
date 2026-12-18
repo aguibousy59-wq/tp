@@ -1,4 +1,4 @@
-﻿"""Pipeline AIOps : Collect -> Detect -> Recommend -> Approbation humaine -> Verification.
+"""Pipeline AIOps : Collect -> Detect -> Recommend -> Approbation humaine -> Verification.
 
 Utilisation :
   python main_aiops.py                                   # evalue et consigne une decision
@@ -9,11 +9,13 @@ Utilisation :
 Le programme ne lance AUCUNE commande de remediation : il consigne qui a approuve et ce qui a ete fait.
 """
 import argparse
+import json
 import os
 import sys
 
 import decision
 import prometheus_collect as pc
+import train_baseline as tb
 
 
 def evaluate(m):
@@ -31,36 +33,42 @@ def evaluate(m):
     return state, actions, notes
 
 
-def ml_signal(m, model_path="model_v1.joblib"):
-    """Signal complementaire du modele IsolationForest, affiche a part sans modifier l'etat.
+def baseline_signal(m, path="baseline_lab.json"):
+    """Ecart a la reference statistique du laboratoire sain, affiche a part SANS modifier l'etat.
 
-    Le modele a ete entraine sur des donnees synthetiques (CPU 20-50, latence 80-200 ms) : sur le
-    laboratoire reel (CPU ~3 %) il signale presque toujours une anomalie. A recalibrer avec une
-    base de reference mesuree avant de lui faire confiance. Ne charger que son propre modele joblib.
+    Calculee par train_baseline.py sur des mesures reelles : pour chaque metrique, ecart robuste a la
+    mediane ; anomalie si l'ecart depasse k. Dit QUELLE metrique devie. Une valeur hors de la plage
+    observee en entrainement est signalee comme telle (ex. charge jamais vue : nouveaute, pas forcement
+    panne). L'erreur n'est pas comparee (nulle en base saine) : les regles s'en chargent.
     """
-    if not os.path.exists(model_path) or any(m.get(k) is None for k in ("cpu", "latency_ms", "error")):
+    if not path or not os.path.exists(path) or any(m.get(k) is None for k in ("cpu", "latency_ms", "error")):
         return None
     try:
-        import joblib
-        flag = joblib.load(model_path).predict([[m["cpu"], m["latency_ms"], m["error"]]])[0] == -1
-        return {"anomaly": bool(flag), "advisory_only": True}
+        with open(path, encoding="utf-8") as f:
+            info = json.load(f)
+        base = {"stats": info["stats"], "k": info["k"]}
+        point = [m["cpu"], m["latency_ms"], m["error"]]
+        anomalous, z, worst = tb.is_anomalous(base, point)
+        out_of_range = [f for i, f in enumerate(tb.FEATURES) if f in tb.SCORED
+                        and not (base["stats"][f]["min"] <= point[i] <= base["stats"][f]["max"])]
+        return {"anomaly": bool(anomalous), "worst_metric": worst, "z": {f: round(v, 1) for f, v in z.items()},
+                "k": base["k"], "out_of_baseline_range": out_of_range, "advisory_only": True}
     except Exception as e:
         return {"anomaly": None, "error": type(e).__name__}
-
 
 def run(args, collector=pc.collect_samples):
     m = collector(args.samples, args.interval, args.prom)
     state, actions, notes = evaluate(m)
     inputs = {k: m[k] for k in ("up", "cpu", "latency_ms", "error", "traffic")}
-    ml = ml_signal(m, args.model) if args.model else None
-    ev = decision.log_decision(inputs, state, actions, notes, ml, args.log)
+    ref = baseline_signal(m, args.baseline) if args.baseline else None
+    ev = decision.log_decision(inputs, state, actions, notes, ref, args.log)
     print(f"[{ev['id']}] {state}  actions={actions}  approbation={ev['approval']}")
     for n in notes:
         print("  note :", n)
     for a, r in zip(actions, ev["runbook"]):
         print(f"  - {a} : {r}")
-    if ml:
-        print("  signal ML (indicatif, sans effet sur l'etat) :", ml)
+    if ref:
+        print("  ecart a la reference saine (indicatif, sans effet sur l'etat) :", ref)
     if state != "NORMAL":
         print(f"=> Validation humaine requise. Puis : python main_aiops.py --approve {ev['id']} "
               "--approver NOM --executed \"action faite\" --verify")
@@ -98,7 +106,8 @@ def parser():
     p.add_argument("--interval", type=float, default=5, help="secondes entre releves")
     p.add_argument("--prom", default=None, help="URL Prometheus (defaut : PROM_URL)")
     p.add_argument("--log", default=None, help="fichier journal JSONL (defaut : AIOPS_LOG)")
-    p.add_argument("--model", default="model_v1.joblib", help="modele ML indicatif ('' pour le desactiver)")
+    p.add_argument("--baseline", default="baseline_lab.json",
+                   help="reference statistique indicative produite par train_baseline.py ('' pour la desactiver)")
     p.add_argument("--approve", metavar="ID", help="identifiant de la decision a approuver/refuser")
     p.add_argument("--approver", help="nom de la personne qui approuve")
     p.add_argument("--executed", help="action realisee manuellement (texte)")

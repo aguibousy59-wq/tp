@@ -1,0 +1,36 @@
+{
+  "version": "1.0",
+  "proprietaire": "Data & AI",
+  "description": "Telemetrie d'un service de paiement : une ligne = une mesure du service payment a un instant donne.",
+  "frequence_s": 5,
+  "manquants": "Refuser la ligne. Ne jamais imputer 0 ni une mediane : une absence n'est pas un zero.",
+  "colonnes": {
+    "cpu": {
+      "unite": "% d'un coeur du conteneur payment, soit 100 * rate(process_cpu_seconds_total[fenetre])",
+      "min": 0,
+      "max": 1200,
+      "note": "peut depasser 100 : un conteneur peut utiliser plusieurs coeurs"
+    },
+    "latency_ms": {
+      "unite": "millisecondes, percentile 95 cote serveur",
+      "min": 0,
+      "max": 60000
+    },
+    "error_rate": {
+      "unite": "fraction entre 0 et 1 (PAS un pourcentage)",
+      "min": 0,
+      "max": 1,
+      "note": "5 % s'ecrit 0.05 ; une valeur > 1 trahit presque toujours une confusion d'unite"
+    }
+  },
+  "derive": {
+    "methode": "PSI (classes = quantiles de la reference) + test de Kolmogorov-Smirnov. Une derive n'est retenue que si le PSI depasse le seuil ET si le test KS est significatif.",
+    "psi_moderee": 0.1,
+    "psi_significative": 0.25,
+    "ks_alpha": 0.01,
+    "classes_min": 3,
+    "classes_max": 10,
+    "echantillon_minimum": 20,
+    "note_seuils": "Les seuils de PSI sont une convention usuelle, pas une loi. Sur petit echantillon le PSI est biaise vers le haut meme sans derive (valeur attendue environ (classes-1)*(1/N_ref + 1/N_actuel)) : d'ou le nombre de classes adapte a la taille et le garde-fou KS."
+  }
+}

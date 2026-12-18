@@ -1,0 +1,46 @@
+{
+  "lignes_valides": 25,
+  "rejets": 0,
+  "variables": {
+    "cpu": {
+      "ref_mediane": 35.719,
+      "ref_min": 20.29,
+      "ref_max": 49.978,
+      "act_mediane": 2.32,
+      "act_min": 1.806,
+      "act_max": 2.68,
+      "classes": 3,
+      "psi": 6.118,
+      "ks": 1.0,
+      "ks_p": 1.9427375066312765e-33,
+      "verdict": "SIGNIFICATIVE"
+    },
+    "latency_ms": {
+      "ref_mediane": 135.38,
+      "ref_min": 80.049,
+      "ref_max": 199.989,
+      "act_mediane": 49.75,
+      "act_min": 48.58,
+      "act_max": 69.375,
+      "classes": 3,
+      "psi": 6.118,
+      "ks": 1.0,
+      "ks_p": 1.9427375066312765e-33,
+      "verdict": "SIGNIFICATIVE"
+    },
+    "error_rate": {
+      "ref_mediane": 0.011,
+      "ref_min": 0.0,
+      "ref_max": 0.02,
+      "act_mediane": 0.0,
+      "act_min": 0.0,
+      "act_max": 0.0,
+      "classes": 3,
+      "psi": 6.118,
+      "ks": 1.0,
+      "ks_p": 1.9427375066312765e-33,
+      "verdict": "SIGNIFICATIVE"
+    }
+  },
+  "conclusion": "DERIVE SIGNIFICATIVE sur : cpu, latency_ms, error_rate -> ne pas utiliser le modele tel quel"
+}
