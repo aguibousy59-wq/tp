@@ -28,6 +28,18 @@ Le dashboard n'a pas pu être créé automatiquement : le mot de passe admin de 
 | Latence P95 | > 500 ms | > 1000 ms | 5 min | Mesuré ≈ 240 ms ; 1 s = expérience dégradée |
 | Taux d'erreur | > 5 % | > 10 % | 1 min | Seuils identiques au moteur de décision du TP 7 |
 
+**Valeurs retenues et écarts avec la proposition de Bathily.** La matrice ci-dessus est celle **retenue** pour le groupe. La proposition de Bathily (`partie_bathily/02_Dashboard_et_seuils.md`, reprise dans la suite de ce dossier) reste publiée telle quelle ; elle diffère sur les points suivants :
+
+| Indicateur | Retenu (ce rapport) | Proposition de Bathily |
+|---|---|---|
+| Collecte | pas de warning ; `up == 0` en critique | warning dès 1 collecte manquée (~5 s) |
+| Mémoire | warning > 256 Mio, durée 5 min | warning > 200 Mio, durée 10 min |
+| Débit | alerte si le débit **tombe** sous 0,2 req/s (trafic attendu absent) | alerte si le débit **dépasse** 32 req/s puis 40 req/s (capacité cible) |
+| Succès | < 95 % (warning), < 90 % (critique) | < 80 % de la valeur attendue (warning), 0 (critique) |
+| Taux d'erreur | durée 1 min | durée 2 min (warning) / 1 min (critique) |
+
+Les deux logiques de débit sont complémentaires : l'une détecte une perte de trafic, l'autre un dépassement de capacité. Elles ne sont pas contradictoires, mais seule la première est retenue ici. Toutes ces valeurs restent des hypothèses pédagogiques.
+
 ## 4. Test d'alerte contrôlé (wallet arrêté)
 
 Chronologie complète : `test_alerte_chronologie.txt`.
