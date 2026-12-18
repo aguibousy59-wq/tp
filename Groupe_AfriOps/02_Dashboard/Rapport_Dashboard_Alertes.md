@@ -105,6 +105,21 @@ Responsable proposé : SRE pour les trois, avec le Lead en escalade pour `Paymen
 
 ## 7. Preuves : captures
 
+**Dashboard Grafana (7 panneaux alimentés, période « Last 15 minutes »).** Capture prise vers 15:51, l'axe horizontal affiche 15:40 à 15:50.
+
+![Dashboard Grafana AfriOps](captures/grafana_dashboard.png)
+
+Lecture de la capture :
+
+- **Collecte** : UP. **Succès sur 5 min** : 705. **Taux d'erreur** : 0 %.
+- **Débit** : environ 4 req/s, avec un **creux à 0 entre 15:41 et 15:49 environ**. Ce creux n'est pas une panne : c'est l'intervalle pendant lequel le générateur de trafic de la session était arrêté, avant d'être relancé. Le CPU (≈ 8 % d'un cœur en charge, ≈ 0 % sans trafic) suit exactement la même forme.
+- **Latence P95** : entre 50 et 65 ms, stable sous charge.
+- **Mémoire** : **310 à 320 Mo**, avec une marche à la reprise du trafic. Le contrôle direct sur Prometheus donne 323 Mio pour le processus `payment` (308 Mio selon `docker stats`).
+
+**Point d'attention sur la mémoire.** Cette valeur est **4 à 6 fois supérieure** à la base mesurée en début de session (55 à 73 Mio, section 2) et **dépasse le seuil Warning de 256 Mio** de la matrice (section 3) : l'alerte mémoire se déclencherait. Le processus `payment` tournait depuis environ 7 heures sans redémarrage, après des tests de charge jusqu'à 60 clients simultanés. La cause n'a **pas été étudiée** : mémoire simplement conservée après la charge, ou fuite progressive ? Il faudrait suivre la mémoire pendant une charge constante et après redémarrage pour trancher. En attendant, la valeur de 72,8 Mio de la section 2 doit se lire comme une mesure de début de session.
+
+*Remarque d'unité : le panneau affiche « MB » alors que la requête divise par 1024 × 1024 ; l'unité exacte est le Mio.*
+
 **Collecte Prometheus.** La page *Status > Target health* de Prometheus (`http://localhost:9090/targets`) montre le job `payment` : 1 cible sur 1 en état **UP**, endpoint `http://payment:8000/metrics`, dernier relevé 3 s avant la capture, durée 2 ms. C'est la condition préalable aux requêtes de la section 2.
 
 ![Prometheus : cible payment UP](captures/prometheus_targets.png)
