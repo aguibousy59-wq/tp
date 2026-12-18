@@ -102,3 +102,11 @@ Responsable proposé : SRE pour les trois, avec le Lead en escalade pour `Paymen
 - **UP = 1 ne garantit pas un paiement réussi** : il prouve seulement que Prometheus a lu `/metrics` de Payment. Avec la base arrêtée, UP restait à 1 pendant que les paiements échouaient (503).
 - **P95 vs moyenne** : le P95 montre ce que vivent les 5 % de clients les plus lents ; la moyenne masque les pics.
 - **KPI pour le DG** : disponibilité, taux de succès, taux d'erreur, latence P95. **Réservés au NOC** : CPU, mémoire, état des cibles, débit détaillé.
+
+## 7. Preuves : captures
+
+**Collecte Prometheus.** La page *Status > Target health* de Prometheus (`http://localhost:9090/targets`) montre le job `payment` : 1 cible sur 1 en état **UP**, endpoint `http://payment:8000/metrics`, dernier relevé 3 s avant la capture, durée 2 ms. C'est la condition préalable aux requêtes de la section 2.
+
+![Prometheus : cible payment UP](captures/prometheus_targets.png)
+
+*Limites de cette preuve : la capture ne montre pas l'heure du poste, et elle prouve seulement que la collecte fonctionne. Elle ne dit rien sur le résultat des paiements (voir la question « UP = 1 » de la section 6).*
