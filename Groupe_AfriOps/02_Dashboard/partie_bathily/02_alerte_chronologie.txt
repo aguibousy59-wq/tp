@@ -1,0 +1,54 @@
+# TP 2 — Atelier 2B : chronologie du test contrôlé de l'alerte PaymentErrors
+# Date : 6 décembre 2026 (heures UTC = heure du Mac). Lab AfriOps, kit non modifié.
+# Protocole : arrêt de wallet, 2 x 60 paiements, relance de wallet, suivi de l'alerte toutes les 5 s.
+# Script : 02_test_alerte.sh (le lab doit être démarré ; il relance wallet en sortie).
+# Le journal ci-dessous est la sortie du script, recopiée telle quelle, sauf deux lignes parasites
+# (valeur d'une série "_created", affichée par erreur par la fonction errcount) retirées.
+
+========== 1. Journal du script (horloge du Mac) ==========
+16:52:50 === ÉTAT INITIAL ===
+16:52:50 alerte : aucune alerte (inactive)
+16:52:50 compteur d'erreurs payment : 1.0
+16:52:50 paiement : 200
+16:52:50 === T0 : arrêt de wallet ===
+16:52:52 wallet arrêté : wallet Exited (0) Less than a second ago
+16:52:53 paiement avec wallet arrêté : 503
+16:52:53 === trafic : 2 x 60 paiements pendant la panne ===
+16:52:53 CHANGEMENT d'état -> aucune alerte (inactive)  [T0+1s]
+16:53:28 CHANGEMENT d'état -> PaymentErrors=pending (activeAt 16:53:07Z)  [T0+36s]
+16:54:24 CHANGEMENT d'état -> PaymentErrors=firing (activeAt 16:53:07Z)  [T0+92s]
+16:54:59 fin du trafic [T0+127s] ; dernière éval règle 16:54:23Z
+16:54:59 résumé réponses :  120 HTTP Error 503: Service Unavailable;
+16:54:59 compteur d'erreurs payment : 122.0
+16:54:59 === REPRISE : démarrage de wallet ===
+16:55:01 paiement 200 de nouveau, délai de reprise = 2 s après start wallet
+16:55:01 === SUIVI du retour à la normale (max 5 min) ===
+16:56:27 CHANGEMENT d'état -> aucune alerte (inactive)  [reprise+88s]
+16:56:33 alerte finale : aucune alerte (inactive)  [reprise+94s]
+16:56:33 paiement final : 200
+16:56:33 services : customer=Up 25 hours db=Up 25 hours (healthy) grafana=Up 25 hours payment=Up 25 hours prometheus=Up 25 hours wallet=Up About a minute
+16:56:33 === FIN ===
+16:56:33 [sécurité] sortie du script : relance de wallet
+
+========== 2. Historique enregistré par Prometheus (requêtes query_range, pas de 15 s) ==========
+Série ALERTS{alertname="PaymentErrors"} :
+  alertstate=pending  de 16:53:15 à 16:54:00  (4 points)
+  alertstate=firing   de 16:54:15 à 16:56:00  (8 points)
+
+Taux d'erreur (%) = 100 * erreurs / total sur 1 min (série absente = pas de trafic) :
+  16:53:00=83.3  16:53:15=95.2  16:53:30=97.1  16:53:45=97.9
+  16:54:00=100  16:54:15=100  16:54:30=100  16:54:45=100  16:55:00=100
+  16:55:15=97.6  16:55:30=96.3  16:55:45=91.7
+  (aucun point entre 16:56:00 et 16:56:30 : débit nul, donc pas de taux)
+  16:56:45=0.0  16:57:00=0.0  16:57:15=0.0  16:57:30=0.0
+
+Débit (req/s, fenêtre 1 min) :
+  16:52:30=0.0  16:53:00=0.11  16:53:15=0.38  16:53:30=0.63  16:53:45=0.88
+  16:54:00=0.96  16:54:15=0.96  16:54:30=0.95  16:54:45=0.96  16:55:00=0.96
+  16:55:15=0.75  16:55:30=0.49  16:55:45=0.22  16:56:00=0.0  16:56:30=0.0  16:56:45=0.02
+
+========== 3. Contrôles de configuration ==========
+promtool check rules /etc/prometheus/alerts.yml : SUCCESS: 1 rules found
+Configuration chargée par Prometheus : evaluation_interval: 1m ; règle PaymentErrors : for 5 s, intervalle du groupe 60 s
+Horloges : Mac 16:57:35 UTC, conteneur prometheus 16:57:33, conteneur payment 16:57:33 (écart de l'ordre de 2 s)
+Extra : promtool check rules sur 02_alerts_extra.yml (copie, non déployée) : SUCCESS: 4 rules found

@@ -1,0 +1,42 @@
+# Copie de alerts.yml + 3 règles supplémentaires (Atelier 2B, bonus).
+# NON DÉPLOYÉ : validé uniquement avec promtool. Pour l'activer, il faudrait monter ce fichier
+# à la place de alerts.yml dans compose.yaml et définir evaluation_interval dans prometheus.yml.
+groups:
+  - name: afriops
+    rules:
+      # Règle d'origine du kit, inchangée.
+      - alert: PaymentErrors
+        expr: increase(afriops_requests_total{status="error"}[1m]) > 0
+        for: 5s
+        labels: {severity: warning}
+        annotations: {summary: 'Payment dependency failures; inspect logs'}
+
+      # Collecte perdue : on ne voit plus Payment. Ne dit PAS que les paiements échouent.
+      - alert: PaymentDown
+        expr: up{job="payment"} == 0
+        for: 30s
+        labels: {severity: critical}
+        annotations:
+          summary: 'Prometheus cannot scrape Payment'
+          runbook: 'docker compose ps -a ; docker compose logs --tail=50 payment ; test POST /payment/1'
+
+      # Latence dégradée : 95 % des paiements plus rapides que 1 s.
+      - alert: PaymentLatencyP95High
+        expr: histogram_quantile(0.95, sum by (le) (rate(afriops_latency_seconds_bucket[5m]))) > 1
+        for: 2m
+        labels: {severity: warning}
+        annotations:
+          summary: 'Payment P95 latency above 1 second'
+          runbook: 'docker stats --no-stream ; check customer, wallet and db dependencies'
+
+      # Taux d'erreur > 10 %. Le "> 0" au dénominateur supprime la série quand il n'y a pas de trafic :
+      # aucune alerte, donc à compléter par une détection d'absence de trafic.
+      - alert: PaymentErrorRateHigh
+        expr: |
+          100 * sum(rate(afriops_requests_total{service="payment",status="error"}[1m]))
+              / (sum(rate(afriops_requests_total{service="payment"}[1m])) > 0) > 10
+        for: 1m
+        labels: {severity: critical}
+        annotations:
+          summary: 'Payment error rate above 10 percent'
+          runbook: 'docker compose logs --since 5m --timestamps payment wallet db ; open an incident'

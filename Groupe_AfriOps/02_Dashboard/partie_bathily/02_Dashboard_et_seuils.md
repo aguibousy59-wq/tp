@@ -9,6 +9,9 @@ Statut : **brouillon à valider par le groupe**. Les seuils sont des **hypothès
 - `02_Dashboard_Grafana_import.json` : version d'origine, **portable** : à l'import, Grafana demande de choisir la source de données.
 - Pour réimporter sur une autre installation : Grafana > Dashboards > New > Import > Upload JSON avec le fichier `_import`, puis choisir la source **Prometheus** (URL `http://prometheus:9090`), pas `prometheus-1`.
 
+- `02_dashboard_capture.png` : capture du dashboard avec le trafic actif.
+- Atelier 2B (alerte) : `02_Alerting_PaymentErrors.md` (rapport), `02_alerte_chronologie.txt` (preuves horodatées), `02_test_alerte.sh` (script du test) et `02_alerts_extra.yml` (règles proposées, non déployées).
+
 ## 2. Collecte vérifiée
 
 - http://localhost:9090/targets : job `payment`, `UP`, `http://payment:8000/metrics`, aucune erreur.
