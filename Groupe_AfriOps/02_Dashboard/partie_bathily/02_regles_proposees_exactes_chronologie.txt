@@ -1,0 +1,43 @@
+14:58:33 === PRÉPARATION ===
+14:58:33 règles testées : /private/tmp/claude-501/s/298462938877/scratchpad/tp-int/Groupe_AfriOps/02_Dashboard/alerts_proposees.yml
+14:58:33 paiement avant test : 200
+14:58:44 règles chargées : [('PaymentErrors', 'ok'), ('PaymentErrorRateHigh', 'ok'), ('PaymentDown', 'ok'), ('PaymentLatencyP95High', 'ok')]
+14:58:44 cible payment up = 1
+14:58:44 alertes avant test : aucune alerte
+14:58:44 
+14:58:45 === A. PaymentDown : arrêt de payment ===
+14:58:47 payment arrêté : payment Exited (0) Less than a second ago
+14:58:50 ÉTAT -> PaymentDown=pending  [+5s]
+14:59:21 ÉTAT -> PaymentDown=firing  [+35s]
+14:59:21 RÉSULTAT A : PaymentDown en firing à +36s (règle : up == 0 pendant 30 s)
+14:59:21 === A. reprise : démarrage de payment ===
+14:59:24 paiement de nouveau en 200 : +3s après start payment
+14:59:31 ÉTAT -> aucune alerte  [+10s]
+14:59:31 RÉSULTAT A : alerte résolue à +10s après le redémarrage
+14:59:31 
+14:59:31 === B. Latence : wallet gelé (docker pause), 1 paiement toutes les ~5 s (timeout interne 4 s) ===
+14:59:31 alertes avant B : aucune alerte ; P95 = 0.24
+14:59:31 wallet gelé : wallet Up 12 minutes (Paused)
+14:59:31    P95 (2 min) = 0.24 s
+14:59:41 ÉTAT -> PaymentErrorRateHigh=pending | PaymentErrors=pending | PaymentLatencyP95High=pending  [+10s]
+14:59:50 ÉTAT -> PaymentErrorRateHigh=pending | PaymentErrors=firing | PaymentLatencyP95High=pending  [+19s]
+14:59:53    P95 (2 min) = 4.83 s
+14:59:59 ÉTAT -> PaymentErrorRateHigh=firing | PaymentErrors=firing | PaymentLatencyP95High=pending  [+28s]
+15:00:14    P95 (2 min) = 4.86 s
+15:00:37    P95 (2 min) = 4.86 s
+15:00:40 ÉTAT -> PaymentErrorRateHigh=firing | PaymentErrors=firing | PaymentLatencyP95High=firing  [+69s]
+15:00:40 RÉSULTAT B : PaymentLatencyP95High en firing à +69s (règle : P95 sur 2 min > 1 s, for: 1m), P95 = 4.87 s
+15:00:40 alertes au moment de la conclusion de B : PaymentErrorRateHigh=firing | PaymentErrors=firing | PaymentLatencyP95High=firing
+15:00:40 === B. reprise : dégel de wallet ===
+15:00:41 wallet dégelé : wallet Up 13 minutes ; paiement = 200
+15:00:41    P95 (2 min) = 4.87 s
+15:01:12    P95 (2 min) = 4.64 s
+15:01:21 ÉTAT -> PaymentErrors=firing | PaymentLatencyP95High=firing  [dégel+41s]
+15:01:40 ÉTAT -> PaymentLatencyP95High=firing  [dégel+60s]
+15:01:43    P95 (2 min) = 4.39 s
+15:02:14    P95 (2 min) = 3.86 s
+15:02:41 ÉTAT -> aucune alerte  [dégel+121s]
+15:02:41 RÉSULTAT B : PaymentLatencyP95High résolue à +121s après le dégel
+15:02:42 paiement final : 200 ; services : customer=Up 13 days db=Up 13 days (healthy) grafana=Up 13 days payment=Up 3 minutes prometheus=Up 13 days wallet=Up 15 minutes 
+15:02:42 === FIN ===
+15:02:42 [nettoyage] dégel de wallet, relance des services, suppression du Prometheus jetable

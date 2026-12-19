@@ -210,6 +210,10 @@
                                                                                "steps":  [
                                                                                              {
                                                                                                  "value":  null,
+                                                                                                 "color":  "gray"
+                                                                                             },
+                                                                                             {
+                                                                                                 "value":  0,
                                                                                                  "color":  "green"
                                                                                              },
                                                                                              {

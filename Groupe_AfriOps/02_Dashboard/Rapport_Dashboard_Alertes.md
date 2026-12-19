@@ -90,13 +90,13 @@ La première version de ce rapport recommandait `evaluation_interval: 10s` **san
 
 | Alerte | Expression (résumé) | `for` | Criticité | Validation |
 |---|---|---|---|---|
-| `PaymentErrorRateHigh` | taux d'erreur > 10 %, diviseur non nul | 20 s | Critique | `promtool` OK ; **Firing observé** (+50 s) |
-| `PaymentDown` | `up{job="payment"} == 0` | 30 s | Critique | `promtool` OK ; **Firing observé** (+37 s après l'arrêt de payment, test de Bathily, §5 bis) |
-| `PaymentLatencyP95High` | P95 > 1 s sur 2 min | 1 min | Warning | `promtool` OK ; Pending observé. **Firing observé seulement avec une variante** (fenêtre 5 min, `for: 2m`, test de Bathily, §5 bis) ; cette version exacte n'a pas été vue en Firing |
+| `PaymentErrorRateHigh` | taux d'erreur > 10 %, diviseur non nul | 20 s | Critique | `promtool` OK ; **Firing observé** (+50 s au §5 ; +28 s au §5 bis d) |
+| `PaymentDown` | `up{job="payment"} == 0` | 30 s | Critique | `promtool` OK ; **Firing observé** (+35 s après l'arrêt de payment, version exacte, §5 bis d) |
+| `PaymentLatencyP95High` | P95 > 1 s sur 2 min | 1 min | Warning | `promtool` OK ; Pending observé au §5. **Firing observé** à +69 s avec la version exacte (§5 bis d), et à +130 s avec une variante (fenêtre 5 min, `for: 2m`, §5 bis b) |
 
 Responsable proposé : SRE pour les trois, avec le Lead en escalade pour `PaymentErrorRateHigh`. Faux positifs possibles : redémarrage planifié (`PaymentDown`), faible trafic (taux d'erreur et P95 calculés sur très peu de requêtes). Chaque règle porte une annotation `runbook` avec les commandes de diagnostic.
 
-**Reste à faire** : décider d'adopter ou non ces règles dans le kit ; observer en Firing la version exacte de `PaymentLatencyP95High` de ce fichier (`[2m]`, `for: 1m`) ; tester une lenteur **sans** erreurs. `PaymentDown` a été testée en arrêtant payment (voir §5 bis).
+**Reste à faire** : décider d'adopter ou non ces règles dans le kit ; tester une lenteur **sans** erreurs (les essais du §5 bis provoquent la latence en gelant wallet, donc avec des erreurs). `PaymentDown` et la règle de latence ont été vues en Firing avec leur version exacte (§5 bis d).
 
 ## 5 bis. Test complémentaire en alerte active (Bathily, 19 décembre 2026)
 
@@ -149,16 +149,29 @@ Ce second essai confirme l'ordre de grandeur du §4 (≈ 90 s) et sa cause : l'`
 
 Le rejeu donne +45 s et +106 s, contre +36 s et +92 s au premier essai (a) : le Pending et le Firing tombent sur le cycle d'évaluation d'une minute, donc le délai varie d'une tentative à l'autre. 120 paiements en 503 pendant la panne. Le service `payment` n'a pas été redémarré cette fois.
 
-**Écart de datation non expliqué.** La page affiche « Active Since 41 s » sur la capture prise à 14:45:53, donc l'alerte est datée de 14:45:12. Pourtant l'API ne l'a montrée à mon script qu'à 14:45:47. On retrouve un écart de 35 à 40 s sur le Firing et sur le retour à Inactive (l'historique `ALERTS` s'arrête à 14:49:10, l'API l'a vu à 14:49:47) ; un écart du même ordre (≈ 20 s) avait déjà été noté au premier essai. Les horloges du Mac et des conteneurs concordent à 1 s près. Je n'ai pas trouvé la cause. Les délais du tableau sont ceux **vus par l'opérateur** (API et page `/alerts`) ; la datation interne de Prometheus est environ 37 s plus précoce.
+**Écart de datation : expliqué par mesure.** Sur la capture 2, « Active Since » vaut 41 s et l'historique `ALERTS` contient des échantillons à 14:45:07,093 (puis 14:46:07, 14:47:07, 14:48:07) : l'alerte est **datée** de 14:45:07. Pourtant l'API ne l'a montrée à mon script qu'à 14:45:47. La raison est que Prometheus distingue deux instants : l'**horodatage d'évaluation**, aligné sur une grille (ici la seconde 07,093 de chaque minute) et repris par `Active Since` et par la série `ALERTS`, et l'**instant où l'évaluation s'exécute réellement**, ici la seconde 47,295 de chaque minute (champ `lastEvaluation` de `/api/v1/rules`, relevé à 14:56:47,295). Les changements d'état visibles par l'API tombent sur les exécutions : 14:45:47 (Pending), 14:46:48 (Firing), 14:49:47 (retour à Inactive). L'écart est de 40 s (47,295 − 07,093). Les horloges du Mac et des conteneurs concordent à 1 s près : ce n'est pas un défaut d'horloge.
+
+Ce que cela change : une alerte « datée » 14:45:07 n'est visible qu'à 14:45:47, et le délai de détection vu par l'opérateur contient ces 40 s en plus de l'intervalle d'une minute. Les délais du tableau ci-dessus sont ceux **vus par l'opérateur**. **Non établi** : pourquoi les deux instants sont décalés de 40 s ; au premier essai (6 décembre), l'alerte était datée xx:07 mais l'API l'avait montrée seulement 21 s plus tard, donc la phase d'exécution était différente ce jour-là. Hypothèse non vérifiée : la phase d'exécution a changé depuis (par exemple pendant une pause de la machine virtuelle Docker à la mise en veille du Mac).
+
+**d) Version exacte d'`alerts_proposees.yml`** (fichier non modifié, évalué toutes les 10 s comme l'impose son `interval: 10s`, Prometheus jetable, 19 décembre 14:58–15:03 UTC). Script : `partie_bathily/02_test_regles_proposees_exactes.sh` ; journal : `partie_bathily/02_regles_proposees_exactes_chronologie.txt`.
+
+| Règle | Panne provoquée | Résultat observé | Retour à la normale |
+|---|---|---|---|
+| `PaymentDown` (`for: 30s`) | `docker compose stop payment` | Pending à +5 s, **Firing à +35 s** | 10 s après le redémarrage de payment |
+| `PaymentErrors` (kit, évaluée à 10 s) | `docker pause wallet` | **Firing à +19 s** | éteinte ≈ 60 s après le dégel |
+| `PaymentErrorRateHigh` (`for: 20s`) | idem | Pending à +10 s, **Firing à +28 s** | éteinte ≈ 41 s après le dégel |
+| `PaymentLatencyP95High` (`[2m]`, `for: 1m`) | idem | Pending à +10 s, **Firing à +69 s**, P95 ≈ 4,9 s | **121 s** après le dégel |
+
+Les quatre règles du fichier se déclenchent donc avec leurs paramètres d'origine. La règle de latence se résout en 121 s avec sa fenêtre de 2 min, contre 296 s avec la fenêtre de 5 min de la variante du b) : la fenêtre plus courte pardonne plus vite. Limites : un seul essai ; évaluation toutes les 10 s sur un Prometheus jetable (pas les 60 s du kit, voir plus haut) ; latence provoquée par un gel de wallet, donc avec des erreurs simultanées.
 
 **Lecture honnête**
 
-- **Variantes, pas les règles de ce fichier.** Ce test a chargé le fichier `partie_bathily/02_alerts_extra.yml`. `PaymentDown` y est **identique** à celle d'`alerts_proposees.yml`. `PaymentLatencyP95High` y utilise une fenêtre de 5 min et `for: 2m` (ici `[2m]` et `for: 1m`), et `PaymentErrorRateHigh` y utilise `for: 1m` (ici `for: 20s`). Le Firing prouve donc que la logique fonctionne, pas que les paramètres de ce fichier-ci ont été vus en Firing, sauf pour `PaymentErrorRateHigh` (déjà vue en Firing au §5) et `PaymentDown`.
+- **Variantes, pas les règles de ce fichier.** Ce test a chargé le fichier `partie_bathily/02_alerts_extra.yml`. `PaymentDown` y est **identique** à celle d'`alerts_proposees.yml`. `PaymentLatencyP95High` y utilise une fenêtre de 5 min et `for: 2m` (ici `[2m]` et `for: 1m`), et `PaymentErrorRateHigh` y utilise `for: 1m` (ici `for: 20s`). Le test b) prouve donc la logique ; les paramètres exacts de ce fichier sont vérifiés au d).
 - **La latence reste en alerte longtemps après la réparation** : 296 s, alors que le service répondait en 200 dès la première seconde, parce que la fenêtre de 5 min garde les paiements lents en mémoire. Une fenêtre de 2 min, comme dans ce fichier, réagirait plus vite à la reprise mais serait plus nerveuse.
 - **Le P95 de 4,87 s n'est pas une mesure exacte** : les paiements durent un peu plus de 4 s et tombent dans la tranche d'histogramme 2,5 à 5 s, que Prometheus interpole. À lire comme « entre 2,5 et 5 s ».
 - **`PaymentDown` et `PaymentErrors` sont complémentaires** : pendant la panne de wallet, `up` valait 1 pendant que les paiements échouaient.
 - **Les trois alertes se déclenchent ensemble** quand une dépendance est bloquée. Sans regroupement des notifications, l'astreinte serait noyée. Aucune notification n'est configurée dans le kit : les alertes ne sont visibles que dans Prometheus.
-- **Limites** : un seul essai par règle ; la latence a été provoquée par un blocage de wallet, donc avec des erreurs simultanées (une lenteur avec des paiements réussis n'a pas été testée) ; la page `/alerts` n'est capturée que pour `PaymentErrors` (règle du kit) : les trois règles supplémentaires, testées sur un Prometheus jetable supprimé ensuite, n'ont que le journal horodaté. Après le test b), le service `payment` a été redémarré, ce qui a remis ses compteurs à zéro.
+- **Limites** : un seul essai par règle et par configuration ; la latence a été provoquée par un blocage de wallet, donc avec des erreurs simultanées (une lenteur avec des paiements réussis n'a pas été testée) ; la page `/alerts` n'est capturée que pour `PaymentErrors` (règle du kit) : les trois règles supplémentaires, testées sur un Prometheus jetable supprimé ensuite, n'ont que le journal horodaté. Après le test b), le service `payment` a été redémarré, ce qui a remis ses compteurs à zéro.
 
 ## 6. Questions de groupe
 - **UP = 1 ne garantit pas un paiement réussi** : il prouve seulement que Prometheus a lu `/metrics` de Payment. Avec la base arrêtée, UP restait à 1 pendant que les paiements échouaient (503).
@@ -187,3 +200,19 @@ Lecture de la capture :
 ![Prometheus : cible payment UP](captures/prometheus_targets.png)
 
 *Limites de cette preuve : la capture ne montre pas l'heure du poste, et elle prouve seulement que la collecte fonctionne. Elle ne dit rien sur le résultat des paiements (voir la question « UP = 1 » de la section 6).*
+
+**Correction des tuiles « sans données » (19 décembre).** Sans trafic, la tuile « Taux d erreur (%) » affichait « No data » en **vert**, comme si tout allait bien. La cause : la couleur de base du seuil (vert) s'appliquait aussi quand il n'y avait aucune valeur. Le dashboard de la partie Bathily avait le même défaut sur deux tuiles (« N/A (pas de trafic) » en vert). Correction dans `AfriOps_Dashboard.json` : couleur de base **grise**, vert à partir de 0, orange à 5, rouge à 10. Les mêmes seuils sont corrigés dans `partie_bathily/02_Dashboard_Grafana.json` et `02_Dashboard_Grafana_import.json`.
+
+Avant (sans trafic) : « No data » vert.
+
+![Avant : No data en vert](captures/dashboard_sans_donnees_avant.png)
+
+Après (sans trafic) : « No data » gris.
+
+![Après : No data en gris](captures/dashboard_sans_donnees_apres.png)
+
+Après (avec trafic) : 0 % reste vert.
+
+![Après avec trafic : 0 % en vert](captures/dashboard_avec_trafic_apres.png)
+
+Vérification faite sur un Grafana jetable (accès anonyme local, sans mot de passe), d'abord relié à un Prometheus vide, puis au laboratoire avec trafic ; les captures du dashboard de Bathily sont dans `partie_bathily/02_captures_dashboard/`. « Payment scrape (UP) » et « Succes sur 5 min » restent **rouges** sans données : c'est voulu, une collecte absente est un problème. Le fichier n'a pas pu être réimporté dans le Grafana du groupe (identifiants administrateur inconnus de moi) : réimporter `AfriOps_Dashboard.json` pour que le changement apparaisse dans leur Grafana.
