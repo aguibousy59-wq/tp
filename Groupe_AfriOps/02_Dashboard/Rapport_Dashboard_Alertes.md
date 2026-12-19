@@ -121,6 +121,36 @@ Ce second essai confirme l'ordre de grandeur du §4 (≈ 90 s) et sa cause : l'`
 | `PaymentErrorRateHigh` | idem | 1 min | Pending à +13 s, **Firing à +71 s** | ≈ 40 s après le dégel |
 | `PaymentErrors` (kit) | idem | 5 s | Pending à +13 s, Firing à +16 s | ≈ 56 s après le dégel |
 
+**c) Captures de la page `/alerts` du Prometheus du kit** (`http://localhost:9090/alerts`). Le test a) a été rejoué le 19 décembre à 14:44–14:50 UTC, avec la page photographiée à chaque changement d'état vu par l'API. Script : `partie_bathily/02_test_alerte_captures.sh`, journal : `partie_bathily/02_captures_alertes/chronologie_captures.txt`.
+
+**Capture 1 : Pending** (14:45:53). Le badge orange « PENDING (1) » apparaît sur le groupe `afriops` et sur la règle ; la ligne d'alerte indique « Active Since » 41 s et la valeur de l'expression (2,18).
+
+![Prometheus /alerts : PaymentErrors en Pending](captures/prometheus_alertes_2_pending.png)
+
+**Capture 2 : Firing** (14:46:54). Badge rouge « FIRING (1) », « Active Since » 1 min 42 s, valeur 56,7 erreurs sur la minute.
+
+![Prometheus /alerts : PaymentErrors en Firing](captures/prometheus_alertes_3_firing.png)
+
+**Captures 3 et 4 : avant la panne (14:44:59) et retour à Inactive (14:49:56).** Même écran, badge vert « INACTIVE (1) » : l'état initial et l'état final sont identiques.
+
+<table>
+<tr>
+<td><img src="captures/prometheus_alertes_1_inactive.png"></td>
+<td><img src="captures/prometheus_alertes_4_resolved.png"></td>
+</tr>
+</table>
+
+| Événement (rejeu) | Délai |
+|---|---|
+| `PaymentErrors` visible en Pending | +45 s après l'arrêt de wallet |
+| `PaymentErrors` visible en Firing | **+106 s** |
+| Paiement de nouveau en 200 | 3 s après le redémarrage de wallet |
+| Retour à Inactive | 156 s après le redémarrage |
+
+Le rejeu donne +45 s et +106 s, contre +36 s et +92 s au premier essai (a) : le Pending et le Firing tombent sur le cycle d'évaluation d'une minute, donc le délai varie d'une tentative à l'autre. 120 paiements en 503 pendant la panne. Le service `payment` n'a pas été redémarré cette fois.
+
+**Écart de datation non expliqué.** La page affiche « Active Since 41 s » sur la capture prise à 14:45:53, donc l'alerte est datée de 14:45:12. Pourtant l'API ne l'a montrée à mon script qu'à 14:45:47. On retrouve un écart de 35 à 40 s sur le Firing et sur le retour à Inactive (l'historique `ALERTS` s'arrête à 14:49:10, l'API l'a vu à 14:49:47) ; un écart du même ordre (≈ 20 s) avait déjà été noté au premier essai. Les horloges du Mac et des conteneurs concordent à 1 s près. Je n'ai pas trouvé la cause. Les délais du tableau sont ceux **vus par l'opérateur** (API et page `/alerts`) ; la datation interne de Prometheus est environ 37 s plus précoce.
+
 **Lecture honnête**
 
 - **Variantes, pas les règles de ce fichier.** Ce test a chargé le fichier `partie_bathily/02_alerts_extra.yml`. `PaymentDown` y est **identique** à celle d'`alerts_proposees.yml`. `PaymentLatencyP95High` y utilise une fenêtre de 5 min et `for: 2m` (ici `[2m]` et `for: 1m`), et `PaymentErrorRateHigh` y utilise `for: 1m` (ici `for: 20s`). Le Firing prouve donc que la logique fonctionne, pas que les paramètres de ce fichier-ci ont été vus en Firing, sauf pour `PaymentErrorRateHigh` (déjà vue en Firing au §5) et `PaymentDown`.
@@ -128,7 +158,7 @@ Ce second essai confirme l'ordre de grandeur du §4 (≈ 90 s) et sa cause : l'`
 - **Le P95 de 4,87 s n'est pas une mesure exacte** : les paiements durent un peu plus de 4 s et tombent dans la tranche d'histogramme 2,5 à 5 s, que Prometheus interpole. À lire comme « entre 2,5 et 5 s ».
 - **`PaymentDown` et `PaymentErrors` sont complémentaires** : pendant la panne de wallet, `up` valait 1 pendant que les paiements échouaient.
 - **Les trois alertes se déclenchent ensemble** quand une dépendance est bloquée. Sans regroupement des notifications, l'astreinte serait noyée. Aucune notification n'est configurée dans le kit : les alertes ne sont visibles que dans Prometheus.
-- **Limites** : un seul essai par règle ; la latence a été provoquée par un blocage de wallet, donc avec des erreurs simultanées (une lenteur avec des paiements réussis n'a pas été testée) ; pas de capture de la page `/alerts` de Prometheus, remplacée par le journal horodaté et l'historique `ALERTS`. Le service `payment` a été redémarré après le test, ce qui a remis ses compteurs à zéro.
+- **Limites** : un seul essai par règle ; la latence a été provoquée par un blocage de wallet, donc avec des erreurs simultanées (une lenteur avec des paiements réussis n'a pas été testée) ; la page `/alerts` n'est capturée que pour `PaymentErrors` (règle du kit) : les trois règles supplémentaires, testées sur un Prometheus jetable supprimé ensuite, n'ont que le journal horodaté. Après le test b), le service `payment` a été redémarré, ce qui a remis ses compteurs à zéro.
 
 ## 6. Questions de groupe
 - **UP = 1 ne garantit pas un paiement réussi** : il prouve seulement que Prometheus a lu `/metrics` de Payment. Avec la base arrêtée, UP restait à 1 pendant que les paiements échouaient (503).

@@ -2,7 +2,7 @@
 
 Travaux pratiques jour 2, Master 2 Management Opérationnel. Plateforme de paiement **fictive** (clients, portefeuilles, paiements) exploitée comme en production : supervision, charge, sauvegarde et reprise, incident, ML, AIOps, comité de direction.
 
-> **Dossier à lire en premier : [`Groupe_AfriOps/Groupe_AfriOps_Dossier_Final.pdf`](Groupe_AfriOps/Groupe_AfriOps_Dossier_Final.pdf)** (48 pages : sommaire, TP 1 à 8, signets).
+> **Dossier à lire en premier : [`Groupe_AfriOps/Groupe_AfriOps_Dossier_Final.pdf`](Groupe_AfriOps/Groupe_AfriOps_Dossier_Final.pdf)** (50 pages : sommaire, TP 1 à 8, signets).
 
 ## Livrables par TP (dossier `Groupe_AfriOps/`)
 

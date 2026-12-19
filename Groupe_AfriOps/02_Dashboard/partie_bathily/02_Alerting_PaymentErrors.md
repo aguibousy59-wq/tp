@@ -70,3 +70,11 @@ Règles écrites dans `02_alerts_extra.yml` (copie de `alerts.yml`), **validées
 - Un seul essai : les durées sont des observations (précision de ±5 s liée au pas de sondage), pas une moyenne statistique. Entre l'heure d'activation donnée par Prometheus (16:53:07) et ma première observation de `pending` (16:53:28), il y a un écart d'environ 20 s que je n'ai pas expliqué ; les horloges du Mac et des conteneurs sont pourtant à 2 s l'une de l'autre.
 - Les règles supplémentaires ont été testées sur un Prometheus jetable qui évalue toutes les 5 s : leur logique et leurs durées `for` sont vérifiées, pas leurs délais réels dans le lab (évaluation toutes les 60 s).
 - Il manque les **captures d'écran de l'interface Prometheus** (http://localhost:9090/alerts) montrant l'alerte active puis résolue : le journal et l'historique `ALERTS` en tiennent lieu, mais le sujet demande des captures. À prendre en relançant `02_test_alerte.sh` (environ 5 min) en gardant la page `/alerts` ouverte.
+
+## Captures de la page /alerts de Prometheus (rejeu du 19 décembre 2026)
+
+Le test a été rejoué avec une photographie de `http://localhost:9090/alerts` à chaque changement d'état : `02_captures_alertes/prometheus_alertes_1_inactive.png`, `..._2_pending.png`, `..._3_firing.png`, `..._4_resolved.png`. Journal : `02_captures_alertes/chronologie_captures.txt` ; script : `02_test_alerte_captures.sh` (avec `02_cap_alertes.py`).
+
+Délais vus par l'API et la page : **Pending à +45 s, Firing à +106 s** après l'arrêt de wallet, retour à Inactive 156 s après son redémarrage (premier essai : +36 s, +92 s, 88 s). Les délais varient d'un essai à l'autre parce que l'évaluation se fait une fois par minute.
+
+Écart non expliqué : la page affiche « Active Since 41 s » à 14:45:53, soit une alerte datée de 14:45:12, alors que l'API ne l'a montrée à mon script qu'à 14:45:47 (écart de 35 à 40 s, aussi sur le Firing et sur le retour à Inactive). Les horloges du Mac et des conteneurs concordent à 1 s près ; je n'ai pas trouvé la cause.

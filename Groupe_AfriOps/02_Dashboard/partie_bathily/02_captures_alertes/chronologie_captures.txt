@@ -1,0 +1,20 @@
+14:44:53 === ÉTAT INITIAL ===
+14:44:53 paiement : 200 ; état alerte : inactive
+inactive ok
+14:44:59 capture 1_inactive.png prise (état API : inactive)
+14:44:59 === T0 : arrêt de wallet ===
+14:45:47 pending observé [T0+45s]
+pending ok
+14:45:53 capture 2_pending.png prise (état API : pending)
+14:46:48 firing observé [T0+106s]
+firing ok
+14:46:54 capture 3_firing.png prise (état API : firing)
+14:47:11 fin du trafic [T0+129s] ; résumé :  120 HTTP Error 503: Service Unavailable;
+14:47:11 === REPRISE : démarrage de wallet ===
+14:47:14 paiement 200 de nouveau, 3 s après start wallet
+14:49:47 retour à inactive [reprise+156s]
+resolved ok
+14:49:56 capture 4_resolved.png prise (état API : inactive)
+14:49:56 paiement final : 200 ; services : customer=Up 13 days db=Up 13 days (healthy) grafana=Up 13 days payment=Up 2 hours prometheus=Up 13 days wallet=Up 2 minutes 
+14:49:56 === FIN ===
+14:49:56 [sécurité] sortie : relance de wallet
