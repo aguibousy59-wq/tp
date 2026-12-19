@@ -91,12 +91,44 @@ La première version de ce rapport recommandait `evaluation_interval: 10s` **san
 | Alerte | Expression (résumé) | `for` | Criticité | Validation |
 |---|---|---|---|---|
 | `PaymentErrorRateHigh` | taux d'erreur > 10 %, diviseur non nul | 20 s | Critique | `promtool` OK ; **Firing observé** (+50 s) |
-| `PaymentDown` | `up{job="payment"} == 0` | 30 s | Critique | `promtool` OK ; **non déclenchée** (payment n'a pas été arrêté) |
-| `PaymentLatencyP95High` | P95 > 1 s sur 2 min | 1 min | Warning | `promtool` OK ; Pending observé, Firing **non observé** |
+| `PaymentDown` | `up{job="payment"} == 0` | 30 s | Critique | `promtool` OK ; **Firing observé** (+37 s après l'arrêt de payment, test de Bathily, §5 bis) |
+| `PaymentLatencyP95High` | P95 > 1 s sur 2 min | 1 min | Warning | `promtool` OK ; Pending observé. **Firing observé seulement avec une variante** (fenêtre 5 min, `for: 2m`, test de Bathily, §5 bis) ; cette version exacte n'a pas été vue en Firing |
 
 Responsable proposé : SRE pour les trois, avec le Lead en escalade pour `PaymentErrorRateHigh`. Faux positifs possibles : redémarrage planifié (`PaymentDown`), faible trafic (taux d'erreur et P95 calculés sur très peu de requêtes). Chaque règle porte une annotation `runbook` avec les commandes de diagnostic.
 
-**Reste à faire (non fait ici)** : décider d'adopter ou non ces règles dans le kit, et tester `PaymentDown` en arrêtant payment.
+**Reste à faire** : décider d'adopter ou non ces règles dans le kit ; observer en Firing la version exacte de `PaymentLatencyP95High` de ce fichier (`[2m]`, `for: 1m`) ; tester une lenteur **sans** erreurs. `PaymentDown` a été testée en arrêtant payment (voir §5 bis).
+
+## 5 bis. Test complémentaire en alerte active (Bathily, 19 décembre 2026)
+
+Deuxième série d'essais, faite séparément sur le même laboratoire, qui complète le §4 et le §5. Rapports détaillés et journaux bruts : [partie_bathily/](partie_bathily/) (`02_Alerting_PaymentErrors.md`, `02_Test_regles_supplementaires.md`, `02_alerte_chronologie.txt`, `02_test_regles_chronologie.txt`, règles `02_alerts_extra.yml`).
+
+**a) Test contrôlé de `PaymentErrors` sur le Prometheus du kit** (évaluation toutes les minutes, wallet arrêté, trafic continu pendant 2 min).
+
+| Événement | Délai après l'arrêt de wallet |
+|---|---|
+| `PaymentErrors` → Pending | +36 s |
+| `PaymentErrors` → Firing | **+92 s** |
+| Retour à la normale | 88 s après le redémarrage de wallet |
+
+Ce second essai confirme l'ordre de grandeur du §4 (≈ 90 s) et sa cause : l'`evaluation_interval` de 1 minute par défaut, et non le `for: 5s`. Les deux essais ne sont pas identiques (volume d'erreurs et moment du cycle d'évaluation différents), d'où un Pending à +36 s ici contre ≈ 90 s au §4 : le délai dépend de la phase du cycle d'une minute.
+
+**b) Les règles supplémentaires vues en Firing**, sur un Prometheus **jetable** évaluant toutes les 5 s (le Prometheus du kit n'est pas modifié). Ce test vérifie la logique des règles et leurs durées `for`, pas les délais réels du laboratoire.
+
+| Règle | Panne provoquée | Durée `for` | Résultat observé | Retour à la normale |
+|---|---|---|---|---|
+| `PaymentDown` | `docker compose stop payment` | 30 s | Pending à +6 s, **Firing à +37 s** | 7 s après le redémarrage |
+| `PaymentLatencyP95High` | `docker pause wallet` (chaque paiement attend 4 s) | 2 min | Pending à +13 s, **Firing à +130 s**, P95 ≈ 4,9 s | **296 s** après le dégel |
+| `PaymentErrorRateHigh` | idem | 1 min | Pending à +13 s, **Firing à +71 s** | ≈ 40 s après le dégel |
+| `PaymentErrors` (kit) | idem | 5 s | Pending à +13 s, Firing à +16 s | ≈ 56 s après le dégel |
+
+**Lecture honnête**
+
+- **Variantes, pas les règles de ce fichier.** Ce test a chargé le fichier `partie_bathily/02_alerts_extra.yml`. `PaymentDown` y est **identique** à celle d'`alerts_proposees.yml`. `PaymentLatencyP95High` y utilise une fenêtre de 5 min et `for: 2m` (ici `[2m]` et `for: 1m`), et `PaymentErrorRateHigh` y utilise `for: 1m` (ici `for: 20s`). Le Firing prouve donc que la logique fonctionne, pas que les paramètres de ce fichier-ci ont été vus en Firing, sauf pour `PaymentErrorRateHigh` (déjà vue en Firing au §5) et `PaymentDown`.
+- **La latence reste en alerte longtemps après la réparation** : 296 s, alors que le service répondait en 200 dès la première seconde, parce que la fenêtre de 5 min garde les paiements lents en mémoire. Une fenêtre de 2 min, comme dans ce fichier, réagirait plus vite à la reprise mais serait plus nerveuse.
+- **Le P95 de 4,87 s n'est pas une mesure exacte** : les paiements durent un peu plus de 4 s et tombent dans la tranche d'histogramme 2,5 à 5 s, que Prometheus interpole. À lire comme « entre 2,5 et 5 s ».
+- **`PaymentDown` et `PaymentErrors` sont complémentaires** : pendant la panne de wallet, `up` valait 1 pendant que les paiements échouaient.
+- **Les trois alertes se déclenchent ensemble** quand une dépendance est bloquée. Sans regroupement des notifications, l'astreinte serait noyée. Aucune notification n'est configurée dans le kit : les alertes ne sont visibles que dans Prometheus.
+- **Limites** : un seul essai par règle ; la latence a été provoquée par un blocage de wallet, donc avec des erreurs simultanées (une lenteur avec des paiements réussis n'a pas été testée) ; pas de capture de la page `/alerts` de Prometheus, remplacée par le journal horodaté et l'historique `ALERTS`. Le service `payment` a été redémarré après le test, ce qui a remis ses compteurs à zéro.
 
 ## 6. Questions de groupe
 - **UP = 1 ne garantit pas un paiement réussi** : il prouve seulement que Prometheus a lu `/metrics` de Payment. Avec la base arrêtée, UP restait à 1 pendant que les paiements échouaient (503).

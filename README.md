@@ -2,7 +2,7 @@
 
 Travaux pratiques jour 2, Master 2 Management Opérationnel. Plateforme de paiement **fictive** (clients, portefeuilles, paiements) exploitée comme en production : supervision, charge, sauvegarde et reprise, incident, ML, AIOps, comité de direction.
 
-> **Dossier à lire en premier : [`Groupe_AfriOps/Groupe_AfriOps_Dossier_Final.pdf`](Groupe_AfriOps/Groupe_AfriOps_Dossier_Final.pdf)** (46 pages : sommaire, TP 1 à 8, signets).
+> **Dossier à lire en premier : [`Groupe_AfriOps/Groupe_AfriOps_Dossier_Final.pdf`](Groupe_AfriOps/Groupe_AfriOps_Dossier_Final.pdf)** (48 pages : sommaire, TP 1 à 8, signets).
 
 ## Livrables par TP (dossier `Groupe_AfriOps/`)
 
@@ -21,7 +21,7 @@ Travaux pratiques jour 2, Master 2 Management Opérationnel. Plateforme de paiem
 
 - Tout est mesuré sur **une seule machine** (générateur de charge compris), avec des **données synthétiques** et un paiement simulé. Aucun argent réel.
 - Les cibles métier (40 TPS, SLA 99,95 %, RTO 30 min, RPO 5 min) sont des **hypothèses du scénario**, pas des performances mesurées.
-- Limites connues et non résolues (détaillées dans les rapports) : un blocage d'environ 16 s observé une fois pendant le test de charge, jamais reproduit ni expliqué ; la règle `PaymentDown` et la règle de latence P95 n'ont pas été vues en alerte active ; la référence du TP 7 vient d'une seule session de 38 relevés.
+- Limites connues et non résolues (détaillées dans les rapports) : un blocage d'environ 16 s observé une fois pendant le test de charge, jamais reproduit ni expliqué ; la règle `PaymentDown` a été vue en alerte active (TP 2, §5 bis), mais la règle de latence P95 seulement dans une variante (fenêtre 5 min, `for: 2m`), pas dans la version exacte d'`alerts_proposees.yml` ; la référence du TP 7 vient d'une seule session de 38 relevés.
 - Le dashboard Grafana doit être **importé à la main** (`Dashboards > New > Import`), avec la source Prometheus `http://prometheus:9090`.
 
 ## Rejouer les tests
