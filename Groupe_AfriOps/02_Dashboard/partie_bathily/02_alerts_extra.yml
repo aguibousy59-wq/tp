@@ -1,5 +1,6 @@
 # Copie de alerts.yml + 3 règles supplémentaires (Atelier 2B, bonus).
-# NON DÉPLOYÉ : validé uniquement avec promtool. Pour l'activer, il faudrait monter ce fichier
+# NON DÉPLOYÉ dans le lab : validé avec promtool et testé sur un Prometheus jetable (voir
+# 02_Test_regles_supplementaires.md). Pour l'activer, il faudrait monter ce fichier
 # à la place de alerts.yml dans compose.yaml et définir evaluation_interval dans prometheus.yml.
 groups:
   - name: afriops

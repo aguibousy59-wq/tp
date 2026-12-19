@@ -57,7 +57,7 @@ Mesures de Prometheus pendant la panne : taux d'erreur de 83 % à 100 % entre 16
 
 ## 5. Alertes supplémentaires proposées
 
-Règles écrites dans `02_alerts_extra.yml` (copie de `alerts.yml`), **validées par `promtool` (4 règles : SUCCESS), non déployées**. Leur déclenchement réel n'a pas été testé.
+Règles écrites dans `02_alerts_extra.yml` (copie de `alerts.yml`), **validées par `promtool` (4 règles : SUCCESS), non déployées dans le Prometheus du lab**. Leur déclenchement a ensuite été testé sur un Prometheus jetable (évaluation toutes les 5 s) : les trois nouvelles règles ont atteint `firing` puis se sont résolues, voir `02_Test_regles_supplementaires.md`.
 
 | Alerte | Condition | Durée | Criticité | Responsable | Runbook | Risque de faux positif |
 |---|---|---|---|---|---|---|
@@ -68,5 +68,5 @@ Règles écrites dans `02_alerts_extra.yml` (copie de `alerts.yml`), **validées
 ## 6. Limites et ce qui reste à faire
 
 - Un seul essai : les durées sont des observations (précision de ±5 s liée au pas de sondage), pas une moyenne statistique. Entre l'heure d'activation donnée par Prometheus (16:53:07) et ma première observation de `pending` (16:53:28), il y a un écart d'environ 20 s que je n'ai pas expliqué ; les horloges du Mac et des conteneurs sont pourtant à 2 s l'une de l'autre.
-- Les règles supplémentaires n'ont été que validées syntaxiquement.
+- Les règles supplémentaires ont été testées sur un Prometheus jetable qui évalue toutes les 5 s : leur logique et leurs durées `for` sont vérifiées, pas leurs délais réels dans le lab (évaluation toutes les 60 s).
 - Il manque les **captures d'écran de l'interface Prometheus** (http://localhost:9090/alerts) montrant l'alerte active puis résolue : le journal et l'historique `ALERTS` en tiennent lieu, mais le sujet demande des captures. À prendre en relançant `02_test_alerte.sh` (environ 5 min) en gardant la page `/alerts` ouverte.

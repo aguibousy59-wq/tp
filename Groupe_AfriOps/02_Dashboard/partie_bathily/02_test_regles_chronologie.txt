@@ -1,0 +1,61 @@
+# TP 2 — Test des règles supplémentaires (02_alerts_extra.yml) sur un Prometheus jetable
+# Date : 19 décembre 2026 (heures UTC = heure du Mac). Script : 02_test_regles_supplementaires.sh
+# Le Prometheus jetable (prom/prometheus:v3.0.1, port 9091) charge exactement 02_alerts_extra.yml et évalue les règles
+# toutes les 5 s (au lieu de 60 s). Le Prometheus du lab n'est pas modifié. Journal du script, recopié sans modification.
+
+13:10:30 === PRÉPARATION ===
+13:10:30 règles testées : /Users/admin/Documents/managementOperationnel/Groupe_X_AfriOps/02_alerts_extra.yml
+13:10:30 paiement avant test : 200
+13:10:42 règles chargées : [('PaymentErrors', 'ok'), ('PaymentDown', 'ok'), ('PaymentLatencyP95High', 'ok'), ('PaymentErrorRateHigh', 'ok')]
+13:10:42 cible payment up = 1
+13:10:42 alertes avant test : aucune alerte
+13:10:42 
+13:10:42 === A. PaymentDown : arrêt de payment ===
+13:10:45 payment arrêté : payment Exited (0) 1 second ago
+13:10:48 ÉTAT -> PaymentDown=pending  [+6s]
+13:11:19 ÉTAT -> PaymentDown=firing  [+37s]
+13:11:19 RÉSULTAT A : PaymentDown en firing à +37s (règle : up == 0 pendant 30 s)
+13:11:19 === A. reprise : démarrage de payment ===
+13:11:23 paiement de nouveau en 200 : +4s après start payment
+13:11:26 ÉTAT -> aucune alerte  [+7s]
+13:11:26 RÉSULTAT A : alerte résolue à +7s après le redémarrage
+13:11:26 
+13:11:26 === B. Latence : wallet gelé (docker pause), 1 paiement toutes les ~5 s (timeout interne 4 s) ===
+13:11:26 alertes avant B : aucune alerte ; P95 = 0.24
+13:11:26 wallet gelé : wallet Up 12 days (Paused)
+13:11:27    P95 (5 min) = 0.24 s
+13:11:39 ÉTAT -> PaymentErrorRateHigh=pending | PaymentErrors=pending | PaymentLatencyP95High=pending  [+13s]
+13:11:42 ÉTAT -> PaymentErrorRateHigh=pending | PaymentErrors=firing | PaymentLatencyP95High=pending  [+16s]
+13:11:48    P95 (5 min) = 4.83 s
+13:12:10    P95 (5 min) = 4.86 s
+13:12:31    P95 (5 min) = 4.86 s
+13:12:37 ÉTAT -> PaymentErrorRateHigh=firing | PaymentErrors=firing | PaymentLatencyP95High=pending  [+71s]
+13:12:53    P95 (5 min) = 4.87 s
+13:13:15    P95 (5 min) = 4.87 s
+13:13:36 ÉTAT -> PaymentErrorRateHigh=firing | PaymentErrors=firing | PaymentLatencyP95High=firing  [+130s]
+13:13:36    P95 (5 min) = 4.87 s
+13:13:36 RÉSULTAT B : PaymentLatencyP95High en firing à +130s (règle : P95 > 1 s pendant 2 min), P95 = 4.87 s
+13:13:36 alertes au moment de la conclusion de B : PaymentErrorRateHigh=firing | PaymentErrors=firing | PaymentLatencyP95High=firing
+13:13:36 === B. reprise : dégel de wallet ===
+13:13:37 wallet dégelé : wallet Up 12 days ; paiement = 200
+13:13:37    P95 (5 min) = 4.87 s
+13:14:08    P95 (5 min) = 4.74 s
+13:14:17 ÉTAT -> PaymentErrors=firing | PaymentLatencyP95High=firing  [dégel+41s]
+13:14:32 ÉTAT -> PaymentLatencyP95High=firing  [dégel+56s]
+13:14:39    P95 (5 min) = 4.7 s
+13:15:09    P95 (5 min) = 4.7 s
+13:15:40    P95 (5 min) = 4.7 s
+13:16:11    P95 (5 min) = 4.71 s
+13:16:42    P95 (5 min) = 4.68 s
+13:17:12    P95 (5 min) = 4.62 s
+13:17:43    P95 (5 min) = 4.48 s
+13:18:14    P95 (5 min) = 4.0 s
+13:18:32 ÉTAT -> aucune alerte  [dégel+296s]
+13:18:32 RÉSULTAT B : PaymentLatencyP95High résolue à +296s après le dégel
+13:18:33 paiement final : 200 ; services : customer=Up 13 days db=Up 13 days (healthy) grafana=Up 13 days payment=Up 7 minutes prometheus=Up 13 days wallet=Up 12 days 
+13:18:33 === FIN ===
+13:18:33 [nettoyage] dégel de wallet, relance des services, suppression du Prometheus jetable
+
+# Trafic de la phase B (réponses de payment pendant toute l'exécution de traffic.py, 300 s maximum) :
+#   25 x "HTTP Error 503: Service Unavailable"  (wallet gelé : chaque appel attend le timeout interne de 4 s)
+#   35 x 200                                    (après le dégel de wallet)
